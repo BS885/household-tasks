@@ -1,6 +1,24 @@
+using HouseholdTasks.Data;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
+// Fail fast: a missing connection string is found when the app starts, not on the first request.
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException(
+        "Connection string 'Default' is missing. Set ConnectionStrings__Default.");
+
+builder.Services.AddData(connectionString);
+
 var app = builder.Build();
+
+// Applies database migrations on startup, only when explicitly switched on (off by default).
+// The flag is checked first, so when it is off the app never touches the database here.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
 
 app.MapGet("/health", () => Results.Text("תקין", "text/plain; charset=utf-8"));
 
