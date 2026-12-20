@@ -1,3 +1,4 @@
+using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,9 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
         "Connection string 'Default' is missing. Set ConnectionStrings__Default.");
 
 builder.Services.AddData(connectionString);
+
+// Temporary: no household is active yet. Replaced by the real one (from the sign-in cookie) in 2.4.
+builder.Services.AddScoped<ICurrentHousehold, NoCurrentHousehold>();
 
 var app = builder.Build();
 

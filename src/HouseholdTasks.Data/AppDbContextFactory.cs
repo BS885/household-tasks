@@ -1,3 +1,4 @@
+using HouseholdTasks.Core.Auth;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -14,6 +15,6 @@ public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
         var builder = new DbContextOptionsBuilder<AppDbContext>();
         builder.ConfigureDatabase("Host=localhost;Database=design_time");
 
-        return new AppDbContext(builder.Options);
+        return new AppDbContext(builder.Options, new NoCurrentHousehold());
     }
 }
