@@ -1,0 +1,29 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Node / React
+node_modules/
+dist/
+.vite/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pfx
+secrets.json
+
+# Local data
+*.db
+pgdata/
+
+# IDE / OS
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

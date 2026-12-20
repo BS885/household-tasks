@@ -1,0 +1,52 @@
+name: household-tasks
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-household}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing in the .env file}
+      POSTGRES_DB: ${POSTGRES_DB:-household_tasks}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
+  web:
+    build: .
+    image: household-tasks
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__Default: Host=postgres;Database=${POSTGRES_DB:-household_tasks};Username=${POSTGRES_USER:-household};Password=${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build: .
+    image: household-tasks
+    restart: unless-stopped
+    working_dir: /app/worker
+    command: ["HouseholdTasks.Worker.dll"]
+    environment:
+      ConnectionStrings__Default: Host=postgres;Database=${POSTGRES_DB:-household_tasks};Username=${POSTGRES_USER:-household};Password=${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+volumes:
+  pgdata:

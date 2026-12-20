@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-HouseholdTasks.Worker-5e125e4a-3ced-4aa7-a35a-3398547083a7</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.18" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HouseholdTasks.Data\HouseholdTasks.Data.csproj" />
+    <ProjectReference Include="..\HouseholdTasks.Domain\HouseholdTasks.Domain.csproj" />
+  </ItemGroup>
+</Project>

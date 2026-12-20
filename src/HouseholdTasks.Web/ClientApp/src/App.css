@@ -1,0 +1,15 @@
+.welcome {
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+  text-align: center;
+}
+
+.welcome h1 {
+  margin-bottom: 0.5rem;
+}
+
+.status {
+  margin-top: 2rem;
+  color: #555;
+}
