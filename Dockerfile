@@ -3,9 +3,9 @@
 # ---------- שלב 1: בניית ה-React ----------
 FROM node:22-alpine AS client-build
 WORKDIR /client
-COPY src/HouseholdTasks.Web/ClientApp/package*.json ./
+COPY client/package*.json ./
 RUN npm ci
-COPY src/HouseholdTasks.Web/ClientApp/ ./
+COPY client/ ./
 RUN npm run build
 
 # ---------- שלב 2: קומפילציה ופרסום של ה-.NET ----------

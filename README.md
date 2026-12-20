@@ -6,7 +6,8 @@
 
 ## מה יש בפרויקט
 
-- `src/HouseholdTasks.Web` – האתר ו-API (ASP.NET Core), כולל אפליקציית React בתיקייה `ClientApp`.
+- `src/HouseholdTasks.Web` – ה-API והאתר (ASP.NET Core). מגיש גם את ה-React שנבנה.
+- `client` – אפליקציית React (Vite, TypeScript, עברית ו-RTL).
 - `src/HouseholdTasks.Worker` – שירות רקע שישלח תזכורות.
 - `src/HouseholdTasks.Core` – מושגי הליבה, הכללים והממשקים (עדיין ריק).
 - `src/HouseholdTasks.Service` – הלוגיקה והתהליכים (עדיין ריק).
@@ -46,7 +47,7 @@ dotnet test
 ## פיתוח ה-React בנפרד
 
 ```
-cd src/HouseholdTasks.Web/ClientApp
+cd client
 npm install
 npm run dev
 ```
