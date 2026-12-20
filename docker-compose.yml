@@ -22,6 +22,22 @@ services:
     ports:
       - "8025:8025"
 
+  # Local development only: a web UI to look at the database.
+  # Starts only on request: docker compose --profile tools up -d adminer
+  # Never deploy this to production.
+  adminer:
+    image: adminer:5
+    restart: unless-stopped
+    profiles: ["tools"]
+    ports:
+      # 127.0.0.1 means reachable from this computer only, not from the network.
+      - "127.0.0.1:8081:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   web:
     build: .
     image: household-tasks
