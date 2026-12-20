@@ -12,7 +12,8 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS dotnet-build
 WORKDIR /src
 COPY HouseholdTasks.sln ./
-COPY src/HouseholdTasks.Domain/*.csproj src/HouseholdTasks.Domain/
+COPY src/HouseholdTasks.Core/*.csproj src/HouseholdTasks.Core/
+COPY src/HouseholdTasks.Service/*.csproj src/HouseholdTasks.Service/
 COPY src/HouseholdTasks.Data/*.csproj src/HouseholdTasks.Data/
 COPY src/HouseholdTasks.Web/*.csproj src/HouseholdTasks.Web/
 COPY src/HouseholdTasks.Worker/*.csproj src/HouseholdTasks.Worker/

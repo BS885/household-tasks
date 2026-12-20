@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\HouseholdTasks.Domain\HouseholdTasks.Domain.csproj" />
+    <ProjectReference Include="..\HouseholdTasks.Core\HouseholdTasks.Core.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

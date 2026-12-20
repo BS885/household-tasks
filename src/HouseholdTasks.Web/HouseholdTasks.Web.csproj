@@ -11,7 +11,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HouseholdTasks.Data\HouseholdTasks.Data.csproj" />
-    <ProjectReference Include="..\HouseholdTasks.Domain\HouseholdTasks.Domain.csproj" />
+    <ProjectReference Include="..\HouseholdTasks.Service\HouseholdTasks.Service.csproj" />
+    <ProjectReference Include="..\HouseholdTasks.Core\HouseholdTasks.Core.csproj" />
   </ItemGroup>
 
 </Project>

@@ -8,7 +8,8 @@
 
 - `src/HouseholdTasks.Web` – האתר ו-API (ASP.NET Core), כולל אפליקציית React בתיקייה `ClientApp`.
 - `src/HouseholdTasks.Worker` – שירות רקע שישלח תזכורות.
-- `src/HouseholdTasks.Domain` – מושגי הליבה והכללים (עדיין ריק).
+- `src/HouseholdTasks.Core` – מושגי הליבה, הכללים והממשקים (עדיין ריק).
+- `src/HouseholdTasks.Service` – הלוגיקה והתהליכים (עדיין ריק).
 - `src/HouseholdTasks.Data` – גישה למסד הנתונים (עדיין ריק).
 - `tests/HouseholdTasks.Tests` – טסטים.
 - `Dockerfile` – image אחד ל-web ול-worker.
