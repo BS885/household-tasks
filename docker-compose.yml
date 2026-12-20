@@ -30,6 +30,8 @@ services:
       - "8080:8080"
     environment:
       ConnectionStrings__Default: Host=postgres;Database=${POSTGRES_DB:-household_tasks};Username=${POSTGRES_USER:-household};Password=${POSTGRES_PASSWORD}
+      # Only web applies migrations on startup. The worker must not, so two copies never migrate at once.
+      Database__MigrateOnStartup: "true"
     depends_on:
       postgres:
         condition: service_healthy
