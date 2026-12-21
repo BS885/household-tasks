@@ -1,6 +1,7 @@
 using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Core.Settings;
 using HouseholdTasks.Data.Auth;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +38,19 @@ public class AppDbContext : IdentityUserContext<AppUser>
     {
         // Must come first: it defines the Identity tables. Without it they are not set up.
         base.OnModelCreating(modelBuilder);
+
+        // Identity names its tables AspNetUsers, AspNetUserClaims and so on, and the snake_case
+        // convention does not rename a name that is set explicitly. Rename them (and the two
+        // user indexes) so every table looks the same.
+        modelBuilder.Entity<AppUser>(user =>
+        {
+            user.ToTable("users");
+            user.HasIndex(u => u.NormalizedEmail).HasDatabaseName("ix_users_normalized_email");
+            user.HasIndex(u => u.NormalizedUserName).HasDatabaseName("ix_users_normalized_user_name").IsUnique();
+        });
+        modelBuilder.Entity<IdentityUserClaim<string>>().ToTable("user_claims");
+        modelBuilder.Entity<IdentityUserLogin<string>>().ToTable("user_logins");
+        modelBuilder.Entity<IdentityUserToken<string>>().ToTable("user_tokens");
 
         // Finds and applies every IEntityTypeConfiguration class in this project,
         // so a new entity only needs its own configuration file.
