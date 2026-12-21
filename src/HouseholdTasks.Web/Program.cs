@@ -1,4 +1,5 @@
 using HouseholdTasks.Data;
+using HouseholdTasks.Data.Auth;
 using HouseholdTasks.Web.Auth;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +23,13 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+
+    // The first approved emails come from configuration (ALLOWED_EMAILS in .env).
+    // We log only how many were added, never the addresses themselves.
+    var added = await AllowedEmailSeeder.SeedAsync(db, app.Configuration["Auth:AllowedEmails"]);
+    app.Logger.LogInformation("Seeded {Count} new allowed email(s)", added);
 }
 
 // Order matters: first find out who the user is (cookie), then check what they may do.

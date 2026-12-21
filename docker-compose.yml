@@ -51,6 +51,8 @@ services:
       # Local Docker runs over plain HTTP (no TLS), so the cookie cannot be "Secure" here.
       # Production must keep the default (true).
       Auth__SecureCookies: "false"
+      # The first approved emails (comma separated), from .env. Added to allowed_emails on start.
+      Auth__AllowedEmails: ${ALLOWED_EMAILS:-}
     depends_on:
       postgres:
         condition: service_healthy

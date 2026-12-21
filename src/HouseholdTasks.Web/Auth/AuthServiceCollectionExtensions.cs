@@ -1,6 +1,7 @@
 using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Data;
 using HouseholdTasks.Data.Auth;
+using HouseholdTasks.Service.Auth;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -81,6 +82,11 @@ public static class AuthServiceCollectionExtensions
         services.AddAuthorization();
 
         services.AddScoped<ICurrentHousehold, ClaimsCurrentHousehold>();
+
+        // Sign-up: the use case (Service) and the parts it needs (implemented in Data).
+        services.AddScoped<IAllowedEmailList, AllowedEmailList>();
+        services.AddScoped<IAccountCreator, AccountCreator>();
+        services.AddScoped<RegistrationService>();
 
         return services;
     }
