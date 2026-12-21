@@ -16,7 +16,16 @@ builder.Services.AddData(connectionString);
 // Auth:SecureCookies defaults to true (safe). Only local Docker, which has no HTTPS, turns it off.
 builder.Services.AddAuth(builder.Configuration.GetValue("Auth:SecureCookies", true));
 
+builder.Services.AddControllers();
+
+// Lets one central handler turn any unexpected exception into a generic 500 answer.
+builder.Services.AddProblemDetails();
+
 var app = builder.Build();
+
+// First in the pipeline, so it catches errors from everything after it.
+// The client gets a generic 500 and never sees the internal error message.
+app.UseExceptionHandler();
 
 // Applies database migrations on startup, only when explicitly switched on (off by default).
 // The flag is checked first, so when it is off the app never touches the database here.
@@ -37,6 +46,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Text("תקין", "text/plain; charset=utf-8"));
+app.MapControllers();
 
 // הגשת ה-React שנבנה לתוך wwwroot (ב-image). כל נתיב אחר חוזר ל-index.html
 app.UseDefaultFiles();
