@@ -1,6 +1,7 @@
 using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Core.Settings;
 using HouseholdTasks.Data.Auth;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace HouseholdTasks.Data;
 // and to understand which class maps to which table.
 // IdentityUserContext adds the Identity tables for users, external logins (Google) and tokens.
 // It is used instead of IdentityDbContext because we have no roles: all household members are equal.
-public class AppDbContext : IdentityUserContext<AppUser>
+public class AppDbContext : IdentityUserContext<AppUser>, IDataProtectionKeyContext
 {
     private readonly ICurrentHousehold _currentHousehold;
 
@@ -29,6 +30,9 @@ public class AppDbContext : IdentityUserContext<AppUser>
     public DbSet<Household> Households => Set<Household>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<TimeWindow> TimeWindows => Set<TimeWindow>();
+
+    // Encryption keys of the sign-in cookie. System-wide, so no household filter.
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     // Read by the query filters below. Because it is a property of the DbContext instance,
     // EF reads it again for every query instead of freezing one value into the model.

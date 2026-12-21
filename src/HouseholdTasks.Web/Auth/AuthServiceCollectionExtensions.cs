@@ -1,6 +1,7 @@
 using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Data;
 using HouseholdTasks.Data.Auth;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 
@@ -39,6 +40,13 @@ public static class AuthServiceCollectionExtensions
             .AddClaimsPrincipalFactory<HouseholdClaimsPrincipalFactory>()
             .AddSignInManager()
             .AddDefaultTokenProviders();
+
+        // Keep the cookie encryption keys in the database instead of inside the container.
+        // Otherwise every new container creates new keys and everyone is signed out.
+        services
+            .AddDataProtection()
+            .SetApplicationName("household-tasks")
+            .PersistKeysToDbContext<AppDbContext>();
 
         // Sign-in by cookie. This also registers the data-protection (encryption) services.
         services
