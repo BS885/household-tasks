@@ -13,5 +13,9 @@ public class UserProfile
 
     public string Email { get; set; } = "";
 
+    // The id of the sign-in user in ASP.NET Core Identity. Core only keeps the id as text,
+    // so it does not depend on Identity.
+    public string IdentityUserId { get; set; } = "";
+
     public DateTime CreatedAt { get; set; }
 }
