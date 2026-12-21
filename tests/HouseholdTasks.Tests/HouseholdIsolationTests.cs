@@ -1,5 +1,6 @@
 using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Core.Settings;
+using HouseholdTasks.Data.Auth;
 using Microsoft.EntityFrameworkCore;
 
 namespace HouseholdTasks.Tests;
@@ -69,16 +70,19 @@ public class HouseholdIsolationTests(PostgresFixture postgres)
 
     // Creates a household with one user and one time window. Names are unique (Guid),
     // because the test database is shared between tests and emails must be unique.
+    // The profile points to an Identity user, so the user is created first (it gets its own id).
     // It saves with no active household: the filters apply to reading, not to writing.
     private async Task<Household> SeedHouseholdAsync()
     {
         var tag = Guid.NewGuid().ToString("N");
+        var email = $"{tag}@example.com";
+        var user = new AppUser { UserName = email, Email = email };
         var household = new Household
         {
             Name = $"home-{tag}",
             City = "test-city",
             CreatedAt = DateTime.UtcNow,
-            Users = { new UserProfile { Email = $"{tag}@example.com", CreatedAt = DateTime.UtcNow } },
+            Users = { new UserProfile { Email = email, IdentityUserId = user.Id, CreatedAt = DateTime.UtcNow } },
             TimeWindows =
             {
                 new TimeWindow { Type = TimeWindowType.Main, StartTime = new TimeOnly(16, 0), EndTime = new TimeOnly(19, 0) }
@@ -86,6 +90,7 @@ public class HouseholdIsolationTests(PostgresFixture postgres)
         };
 
         await using var db = postgres.CreateDbContext(new NoCurrentHousehold());
+        db.Users.Add(user);
         db.Households.Add(household);
         await db.SaveChangesAsync();
 
