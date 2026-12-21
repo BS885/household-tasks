@@ -12,5 +12,14 @@ public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
 
         // One email address belongs to one profile only.
         builder.HasIndex(u => u.Email).IsUnique();
+
+        // The profile points to its Identity user: one user, one profile.
+        // The profile is the dependent side, so deleting the user deletes the profile.
+        builder.Property(u => u.IdentityUserId).IsRequired();
+        builder.HasIndex(u => u.IdentityUserId).IsUnique();
+        builder.HasOne<AppUser>()
+            .WithOne()
+            .HasForeignKey<UserProfile>(u => u.IdentityUserId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
