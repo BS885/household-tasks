@@ -1,5 +1,5 @@
-using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Data;
+using HouseholdTasks.Web.Auth;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,8 +11,9 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 
 builder.Services.AddData(connectionString);
 
-// Temporary: no household is active yet. Replaced by the real one (from the sign-in cookie) in 2.4.
-builder.Services.AddScoped<ICurrentHousehold, NoCurrentHousehold>();
+// Identity, plus the current household taken from the sign-in cookie.
+// Auth:SecureCookies defaults to true (safe). Only local Docker, which has no HTTPS, turns it off.
+builder.Services.AddAuth(builder.Configuration.GetValue("Auth:SecureCookies", true));
 
 var app = builder.Build();
 
@@ -23,6 +24,10 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 }
+
+// Order matters: first find out who the user is (cookie), then check what they may do.
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Text("תקין", "text/plain; charset=utf-8"));
 

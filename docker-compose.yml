@@ -48,6 +48,9 @@ services:
       ConnectionStrings__Default: Host=postgres;Database=${POSTGRES_DB:-household_tasks};Username=${POSTGRES_USER:-household};Password=${POSTGRES_PASSWORD}
       # Only web applies migrations on startup. The worker must not, so two copies never migrate at once.
       Database__MigrateOnStartup: "true"
+      # Local Docker runs over plain HTTP (no TLS), so the cookie cannot be "Secure" here.
+      # Production must keep the default (true).
+      Auth__SecureCookies: "false"
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,0 +1,79 @@
+using HouseholdTasks.Core.Auth;
+using HouseholdTasks.Data;
+using HouseholdTasks.Data.Auth;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+
+namespace HouseholdTasks.Web.Auth;
+
+public static class AuthServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers ASP.NET Core Identity (users, passwords, sign-in) and the
+    /// "current household" that is read from the sign-in cookie.
+    /// </summary>
+    /// <param name="secureCookies">
+    /// When true the cookie is sent only over HTTPS. Must be true in production;
+    /// local Docker runs over plain HTTP, so it is switched off there.
+    /// </param>
+    public static IServiceCollection AddAuth(this IServiceCollection services, bool secureCookies)
+    {
+        // Lets ClaimsCurrentHousehold reach the current request (and its user).
+        services.AddHttpContextAccessor();
+
+        services
+            .AddIdentityCore<AppUser>(options =>
+            {
+                // Password: long matters more than complicated. No "must contain a symbol" rules.
+                options.Password.RequiredLength = 10;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+
+                // One account per email, and the email must be confirmed before sign-in.
+                options.User.RequireUniqueEmail = true;
+                options.SignIn.RequireConfirmedEmail = true;
+            })
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddClaimsPrincipalFactory<HouseholdClaimsPrincipalFactory>()
+            .AddSignInManager()
+            .AddDefaultTokenProviders();
+
+        // Sign-in by cookie. This also registers the data-protection (encryption) services.
+        services
+            .AddAuthentication(IdentityConstants.ApplicationScheme)
+            .AddIdentityCookies();
+
+        services.ConfigureApplicationCookie(options =>
+        {
+            options.Cookie.HttpOnly = true;                  // JavaScript cannot read it (protects against XSS theft)
+            options.Cookie.SameSite = SameSiteMode.Lax;      // not sent on cross-site POSTs (helps against CSRF)
+            options.Cookie.SecurePolicy = secureCookies
+                ? CookieSecurePolicy.Always
+                : CookieSecurePolicy.SameAsRequest;
+
+            options.ExpireTimeSpan = TimeSpan.FromDays(14);  // 14 days from the last use
+            options.SlidingExpiration = true;
+
+            // This is an API for a React app: answer 401/403 instead of redirecting to a login page.
+            options.Events.OnRedirectToLogin = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            };
+            options.Events.OnRedirectToAccessDenied = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            };
+        });
+
+        // Needed by app.UseAuthorization(): the services that decide what a signed-in user may do.
+        services.AddAuthorization();
+
+        services.AddScoped<ICurrentHousehold, ClaimsCurrentHousehold>();
+
+        return services;
+    }
+}
