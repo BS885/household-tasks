@@ -92,6 +92,15 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<EmailConfirmationService>();
 
         services.AddScoped<IPasswordResetter, PasswordResetter>();
+
+        // Sign-in, sign-out and "who am I".
+        services.AddScoped<IAccountSignIn, IdentityAccountSignIn>();
+        services.AddScoped<IAccountReader, AccountReader>();
+
+        // By default the security stamp (which changes when the password is reset) is checked only
+        // every 30 minutes, so an old cookie would keep working for that long. Zero means it is
+        // checked on every request: a small database query, worth it for this size of system.
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
         services.AddScoped<PasswordResetService>();
         services.AddScoped<IPasswordResetLinkFactory>(provider =>
             new PasswordResetLinkFactory(provider.GetRequiredService<UserManager<AppUser>>(), publicBaseUrl));

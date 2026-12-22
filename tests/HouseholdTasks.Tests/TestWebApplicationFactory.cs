@@ -15,5 +15,9 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
 
         // Off explicitly, so the tests do not depend on the default in appsettings.json.
         builder.UseSetting("Database:MigrateOnStartup", "false");
+
+        // The test client talks plain HTTP, and it does not send a "Secure" cookie over HTTP.
+        // Same reason as in docker-compose.yml. The real default stays true.
+        builder.UseSetting("Auth:SecureCookies", "false");
     }
 }

@@ -1,5 +1,8 @@
+using System.Security.Claims;
+using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Service.Auth;
 using HouseholdTasks.Web.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HouseholdTasks.Web.Controllers;
@@ -9,7 +12,9 @@ namespace HouseholdTasks.Web.Controllers;
 public class AuthController(
     RegistrationService registration,
     EmailConfirmationService emailConfirmation,
-    PasswordResetService passwordReset)
+    PasswordResetService passwordReset,
+    IAccountSignIn accountSignIn,
+    IAccountReader accountReader)
     : ControllerBase
 {
     // The same text for approved, not approved and already registered emails.
@@ -22,6 +27,9 @@ public class AuthController(
     private const string ForgotPasswordAcceptedMessage = "אם קיים חשבון עם הכתובת הזאת, יישלח אליו מייל לאיפוס הסיסמה.";
 
     private const string ResetSucceededMessage = "הסיסמה שונתה. אפשר להתחבר עם הסיסמה החדשה.";
+
+    private const string LoginFailedMessage =
+        "האימייל או הסיסמה שגויים, או שכתובת המייל עדיין לא אומתה.";
 
     // [ApiController] already rejects a request that fails the attributes of RegisterRequest (400).
     [HttpPost("register")]
@@ -85,5 +93,35 @@ public class AuthController(
         }
 
         return Ok(new { message = ResetSucceededMessage });
+    }
+
+    // Every failure gets this same answer: wrong password, no such account, or email not confirmed.
+    [HttpPost("login")]
+    public async Task<IActionResult> Login(LoginRequest request)
+    {
+        var signedIn = await accountSignIn.SignInAsync(request.Email!, request.Password!);
+        if (!signedIn)
+        {
+            return Unauthorized(new { message = LoginFailedMessage });
+        }
+
+        return NoContent();
+    }
+
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
+    {
+        await accountSignIn.SignOutAsync();
+        return NoContent();
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> Me(CancellationToken cancellationToken)
+    {
+        var account = await accountReader.GetAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, cancellationToken);
+
+        // Signed in, but without a household we can read: treat it as not signed in.
+        return account is null ? Unauthorized() : Ok(account);
     }
 }
