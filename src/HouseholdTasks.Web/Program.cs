@@ -3,7 +3,9 @@ using HouseholdTasks.Data.Auth;
 using HouseholdTasks.Data.Notifications;
 using HouseholdTasks.Web.Auth;
 using HouseholdTasks.Web.RateLimiting;
+using HouseholdTasks.Web.Settings;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,7 +23,12 @@ builder.Services.AddAuth(
     builder.Configuration["App:PublicBaseUrl"]
         ?? throw new InvalidOperationException("App:PublicBaseUrl is missing. Set App__PublicBaseUrl."));
 
-builder.Services.AddControllers();
+// Enums travel in JSON as their names ("Main", "SaturdayNight"), not as numbers.
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// The household settings: the service and its store.
+builder.Services.AddSettings();
 
 // Limits on sign-in, sign-up and the actions that send email. The values come from configuration.
 builder.Services.AddRateLimiting(
