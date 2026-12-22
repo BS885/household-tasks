@@ -2,6 +2,7 @@ using HouseholdTasks.Data;
 using HouseholdTasks.Data.Auth;
 using HouseholdTasks.Data.Notifications;
 using HouseholdTasks.Web.Auth;
+using HouseholdTasks.Web.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +23,10 @@ builder.Services.AddAuth(
 
 builder.Services.AddControllers();
 
+// Limits on sign-in, sign-up and the actions that send email. The values come from configuration.
+builder.Services.AddRateLimiting(
+    builder.Configuration.GetSection("RateLimiting").Get<RateLimitOptions>() ?? new RateLimitOptions());
+
 // Email goes through IEmailSender. Locally the server is Mailpit; production settings come in step 8.
 builder.Services.AddEmail(
     builder.Configuration.GetSection("Email:Smtp").Get<SmtpOptions>() ?? new SmtpOptions());
@@ -34,6 +39,9 @@ var app = builder.Build();
 // First in the pipeline, so it catches errors from everything after it.
 // The client gets a generic 500 and never sees the internal error message.
 app.UseExceptionHandler();
+
+// Before authentication, so a flood of requests is stopped as early as possible.
+app.UseRateLimiter();
 
 // Applies database migrations on startup, only when explicitly switched on (off by default).
 // The flag is checked first, so when it is off the app never touches the database here.
