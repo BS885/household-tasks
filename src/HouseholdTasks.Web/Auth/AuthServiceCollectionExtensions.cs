@@ -91,6 +91,11 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<RegistrationService>();
         services.AddScoped<EmailConfirmationService>();
 
+        services.AddScoped<IPasswordResetter, PasswordResetter>();
+        services.AddScoped<PasswordResetService>();
+        services.AddScoped<IPasswordResetLinkFactory>(provider =>
+            new PasswordResetLinkFactory(provider.GetRequiredService<UserManager<AppUser>>(), publicBaseUrl));
+
         // The link in the confirmation email points at this site, so it needs the public address.
         services.AddScoped<IConfirmationLinkFactory>(provider =>
             new ConfirmationLinkFactory(provider.GetRequiredService<UserManager<AppUser>>(), publicBaseUrl));

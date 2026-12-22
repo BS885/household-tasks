@@ -6,7 +6,10 @@ namespace HouseholdTasks.Web.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(RegistrationService registration, EmailConfirmationService emailConfirmation)
+public class AuthController(
+    RegistrationService registration,
+    EmailConfirmationService emailConfirmation,
+    PasswordResetService passwordReset)
     : ControllerBase
 {
     // The same text for approved, not approved and already registered emails.
@@ -14,6 +17,11 @@ public class AuthController(RegistrationService registration, EmailConfirmationS
 
     // The same text whether or not an account is waiting for confirmation.
     private const string ResendAcceptedMessage = "אם קיים חשבון שממתין לאימות, יישלח אליו מייל חדש.";
+
+    // The same text whether or not an account with this email exists.
+    private const string ForgotPasswordAcceptedMessage = "אם קיים חשבון עם הכתובת הזאת, יישלח אליו מייל לאיפוס הסיסמה.";
+
+    private const string ResetSucceededMessage = "הסיסמה שונתה. אפשר להתחבר עם הסיסמה החדשה.";
 
     // [ApiController] already rejects a request that fails the attributes of RegisterRequest (400).
     [HttpPost("register")]
@@ -50,5 +58,32 @@ public class AuthController(RegistrationService registration, EmailConfirmationS
     {
         await emailConfirmation.ResendAsync(request.Email!, cancellationToken);
         return Ok(new { message = ResendAcceptedMessage });
+    }
+
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(
+        ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await passwordReset.RequestAsync(request.Email!, cancellationToken);
+        return Ok(new { message = ForgotPasswordAcceptedMessage });
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
+    {
+        var result = await passwordReset.ResetAsync(request.UserId!, request.Token!, request.NewPassword!);
+        if (!result.Succeeded)
+        {
+            // A wrong or old link goes under "Token"; password rule errors go under "NewPassword".
+            foreach (var code in result.Errors)
+            {
+                var field = code == "InvalidToken" ? nameof(ResetPasswordRequest.Token) : nameof(ResetPasswordRequest.NewPassword);
+                ModelState.AddModelError(field, code);
+            }
+
+            return ValidationProblem(ModelState);
+        }
+
+        return Ok(new { message = ResetSucceededMessage });
     }
 }

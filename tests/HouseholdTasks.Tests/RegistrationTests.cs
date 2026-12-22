@@ -20,6 +20,9 @@ public class FakeEmailSender : IEmailSender
 
     public IReadOnlyCollection<EmailMessage> Sent => _sent;
 
+    /// <summary>Forgets the emails sent so far, so a test can look only at what comes next.</summary>
+    public void Clear() => _sent.Clear();
+
     /// <summary>When true, sending throws, like a mail server that is down.</summary>
     public bool Fail { get; set; }
 
