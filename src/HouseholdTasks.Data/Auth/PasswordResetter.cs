@@ -32,6 +32,11 @@ public class PasswordResetter(UserManager<AppUser> userManager) : IPasswordReset
             await userManager.UpdateAsync(user);
         }
 
+        // A reset also unlocks the account. Otherwise someone who keeps failing on purpose could keep
+        // the real user locked out, and resetting the password would not help her.
+        await userManager.SetLockoutEndDateAsync(user, null);
+        await userManager.ResetAccessFailedCountAsync(user);
+
         return new PasswordResetResult([]);
     }
 }

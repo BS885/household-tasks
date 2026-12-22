@@ -19,9 +19,11 @@ public class IdentityAccountSignIn(UserManager<AppUser> userManager, SignInManag
         }
 
         // Stays signed in for 14 days from the last use (see the cookie settings in AddAuth).
-        // This also refuses an email that is not confirmed yet (RequireConfirmedEmail).
+        // This also refuses an email that is not confirmed yet (RequireConfirmedEmail), and an
+        // account that is locked after too many wrong passwords (see Lockout in AddAuth).
+        // A locked account refuses even the right password, and the answer looks like any failure.
         var result = await signInManager.PasswordSignInAsync(
-            user, password, isPersistent: true, lockoutOnFailure: false);
+            user, password, isPersistent: true, lockoutOnFailure: true);
 
         return result.Succeeded;
     }

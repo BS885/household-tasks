@@ -37,6 +37,13 @@ public static class AuthServiceCollectionExtensions
                 // One account per email, and the email must be confirmed before sign-in.
                 options.User.RequireUniqueEmail = true;
                 options.SignIn.RequireConfirmedEmail = true;
+
+                // Lock the account for 15 minutes after 5 wrong passwords in a row. A successful
+                // sign-in resets the count. The lock is per account, so it also stops an attacker
+                // who changes addresses (the rate limiter works per address).
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddEntityFrameworkStores<AppDbContext>()
             .AddClaimsPrincipalFactory<HouseholdClaimsPrincipalFactory>()
