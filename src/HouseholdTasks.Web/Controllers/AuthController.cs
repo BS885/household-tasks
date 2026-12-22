@@ -2,8 +2,10 @@ using System.Security.Claims;
 using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Service.Auth;
 using HouseholdTasks.Web.Auth;
+using HouseholdTasks.Web.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace HouseholdTasks.Web.Controllers;
 
@@ -32,6 +34,7 @@ public class AuthController(
         "האימייל או הסיסמה שגויים, או שכתובת המייל עדיין לא אומתה.";
 
     // [ApiController] already rejects a request that fails the attributes of RegisterRequest (400).
+    [EnableRateLimiting(RateLimitPolicies.Register)]
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken cancellationToken)
     {
@@ -60,6 +63,7 @@ public class AuthController(
         return Redirect(confirmed ? "/login?emailConfirmed=1" : "/login?emailConfirmed=0");
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Email)]
     [HttpPost("resend-confirmation")]
     public async Task<IActionResult> ResendConfirmation(
         ResendConfirmationRequest request, CancellationToken cancellationToken)
@@ -68,6 +72,7 @@ public class AuthController(
         return Ok(new { message = ResendAcceptedMessage });
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Email)]
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword(
         ForgotPasswordRequest request, CancellationToken cancellationToken)
@@ -96,6 +101,7 @@ public class AuthController(
     }
 
     // Every failure gets this same answer: wrong password, no such account, or email not confirmed.
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request)
     {

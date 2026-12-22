@@ -19,5 +19,12 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
         // The test client talks plain HTTP, and it does not send a "Secure" cookie over HTTP.
         // Same reason as in docker-compose.yml. The real default stays true.
         builder.UseSetting("Auth:SecureCookies", "false");
+
+        // Many tests send lots of requests from the same address. Very high limits keep the rate
+        // limiter out of their way. Only RateLimitingTests uses low limits, to test the limiter itself.
+        foreach (var name in new[] { "Login", "Register", "Email" })
+        {
+            builder.UseSetting($"RateLimiting:{name}:PermitLimit", "100000");
+        }
     }
 }
