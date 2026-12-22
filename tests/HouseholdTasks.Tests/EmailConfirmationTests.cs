@@ -133,7 +133,7 @@ public class EmailConfirmationTests(PostgresFixture postgres) : IDisposable
 
     // A client that does not follow redirects, so the tests can read where the server sends us.
     private HttpClient NewClient() =>
-        _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        _factory.CreateCsrfClient();
 
     private Task<HttpResponseMessage> ClickAsync(string pathAndQuery) => NewClient().GetAsync(pathAndQuery);
 

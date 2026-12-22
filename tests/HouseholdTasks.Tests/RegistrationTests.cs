@@ -247,7 +247,7 @@ public class RegistrationTests(PostgresFixture postgres) : IDisposable
     }
 
     private Task<HttpResponseMessage> RegisterAsync(string email, string password, string householdName) =>
-        _factory.CreateClient().PostAsJsonAsync("/api/auth/register", new { email, password, householdName });
+        _factory.CreateCsrfClient(allowAutoRedirect: true).PostAsJsonAsync("/api/auth/register", new { email, password, householdName });
 
     private static string NewEmail() => $"user-{Guid.NewGuid():N}@example.com";
 

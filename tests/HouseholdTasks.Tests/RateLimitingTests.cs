@@ -52,7 +52,7 @@ public class RateLimitingTests(PostgresFixture postgres) : IDisposable
     [Fact]
     public async Task Login_is_blocked_after_the_limit_with_429_and_retry_after()
     {
-        var client = _factory.CreateClient();
+        var client = _factory.CreateCsrfClient(allowAutoRedirect: true);
 
         for (var i = 0; i < 3; i++)
         {
@@ -146,7 +146,7 @@ public class RateLimitingTests(PostgresFixture postgres) : IDisposable
 
     private HttpClient ClientFrom(string ip)
     {
-        var client = _factory.CreateClient();
+        var client = _factory.CreateCsrfClient(allowAutoRedirect: true);
         client.DefaultRequestHeaders.Add("X-Test-Ip", ip);
         return client;
     }

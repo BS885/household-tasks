@@ -223,7 +223,7 @@ public class SettingsApiTests(PostgresFixture postgres) : IDisposable
     // ---- Helpers ----
 
     private HttpClient NewClient() =>
-        _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        _factory.CreateCsrfClient();
 
     // One window of a request. Times are text, or null for an empty time.
     private static object Window(string type, string? start, string? end) =>

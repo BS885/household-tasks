@@ -4,6 +4,7 @@ using HouseholdTasks.Data.Notifications;
 using HouseholdTasks.Web.Auth;
 using HouseholdTasks.Web.RateLimiting;
 using HouseholdTasks.Web.Settings;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
@@ -18,13 +19,22 @@ builder.Services.AddData(connectionString);
 
 // Identity, plus the current household taken from the sign-in cookie.
 // Auth:SecureCookies defaults to true (safe). Only local Docker, which has no HTTPS, turns it off.
+var secureCookies = builder.Configuration.GetValue("Auth:SecureCookies", true);
 builder.Services.AddAuth(
-    builder.Configuration.GetValue("Auth:SecureCookies", true),
+    secureCookies,
     builder.Configuration["App:PublicBaseUrl"]
         ?? throw new InvalidOperationException("App:PublicBaseUrl is missing. Set App__PublicBaseUrl."));
 
+// The anti-CSRF token options. The check itself is the filter added to AddControllersWithViews below.
+builder.Services.AddCsrfProtection(secureCookies);
+
 // Enums travel in JSON as their names ("Main", "SaturdayNight"), not as numbers.
-builder.Services.AddControllers()
+// Every request that changes data (POST, PUT, PATCH, DELETE) must carry the anti-CSRF token.
+// Requests that only read (GET, HEAD, OPTIONS, TRACE) are not checked. A new endpoint is
+// protected automatically, so nobody can forget it.
+// AddControllersWithViews and not AddControllers: the anti-CSRF filter below needs a service that only
+// the first one registers. We still serve only JSON, there are no Razor pages.
+builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()))
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // The household settings: the service and its store.

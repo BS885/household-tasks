@@ -3,6 +3,7 @@ using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Service.Auth;
 using HouseholdTasks.Web.Auth;
 using HouseholdTasks.Web.RateLimiting;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -32,6 +33,18 @@ public class AuthController(
 
     private const string LoginFailedMessage =
         "האימייל או הסיסמה שגויים, או שכתובת המייל עדיין לא אומתה.";
+
+    // Gives the React app the anti-CSRF token to send in the X-CSRF-TOKEN header on every request that
+    // changes data. It also sets the antiforgery cookie, which holds the other half of the token.
+    // Open to everyone, because sign-in and sign-up need a token too. The token belongs to the
+    // current identity, so the app asks for a new one after signing in and after signing out.
+    // The antiforgery service already marks this answer as not cacheable.
+    [HttpGet("csrf")]
+    public IActionResult Csrf([FromServices] IAntiforgery antiforgery)
+    {
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+        return Ok(new { token = tokens.RequestToken });
+    }
 
     // [ApiController] already rejects a request that fails the attributes of RegisterRequest (400).
     [EnableRateLimiting(RateLimitPolicies.Register)]

@@ -137,7 +137,7 @@ public class LockoutTests(PostgresFixture postgres) : IDisposable
     }
 
     private Task<HttpResponseMessage> LoginAsync(string email, string password) =>
-        _factory.CreateClient().PostAsJsonAsync("/api/auth/login", new { email, password });
+        _factory.CreateCsrfClient(allowAutoRedirect: true).PostAsJsonAsync("/api/auth/login", new { email, password });
 
     private async Task<AppUser> FindUserAsync(string email)
     {
@@ -155,7 +155,7 @@ public class LockoutTests(PostgresFixture postgres) : IDisposable
             await db.SaveChangesAsync();
         }
 
-        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var client = _factory.CreateCsrfClient();
         (await client.PostAsJsonAsync(
             "/api/auth/register", new { email, password = Password, householdName = "Home" })).EnsureSuccessStatusCode();
         var body = _factory.Emails.Sent.Last(m => m.To == email).TextBody;
@@ -168,7 +168,7 @@ public class LockoutTests(PostgresFixture postgres) : IDisposable
     // Asks for a reset email, takes the link from it and sets the new password.
     private async Task ResetPasswordAsync(string email, string newPassword)
     {
-        var client = _factory.CreateClient();
+        var client = _factory.CreateCsrfClient(allowAutoRedirect: true);
         (await client.PostAsJsonAsync("/api/auth/forgot-password", new { email })).EnsureSuccessStatusCode();
         var body = _factory.Emails.Sent.Last(m => m.To == email && m.Subject == "איפוס סיסמה").TextBody;
         var query = HttpUtility.ParseQueryString(new Uri(Regex.Match(body, @"https?://\S+").Value).Query);

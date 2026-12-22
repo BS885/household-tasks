@@ -169,10 +169,10 @@ public class PasswordResetTests(PostgresFixture postgres) : IDisposable
     }
 
     private Task<HttpResponseMessage> ForgotAsync(string email) =>
-        _factory.CreateClient().PostAsJsonAsync("/api/auth/forgot-password", new { email });
+        _factory.CreateCsrfClient(allowAutoRedirect: true).PostAsJsonAsync("/api/auth/forgot-password", new { email });
 
     private Task<HttpResponseMessage> ResetAsync(string userId, string token, string newPassword) =>
-        _factory.CreateClient().PostAsJsonAsync("/api/auth/reset-password", new { userId, token, newPassword });
+        _factory.CreateCsrfClient(allowAutoRedirect: true).PostAsJsonAsync("/api/auth/reset-password", new { userId, token, newPassword });
 
     // Registers a new approved address (password OldPassword) and returns it.
     private async Task<string> RegisterApprovedAsync()
@@ -184,7 +184,7 @@ public class PasswordResetTests(PostgresFixture postgres) : IDisposable
             await db.SaveChangesAsync();
         }
 
-        var response = await _factory.CreateClient().PostAsJsonAsync(
+        var response = await _factory.CreateCsrfClient(allowAutoRedirect: true).PostAsJsonAsync(
             "/api/auth/register", new { email, password = OldPassword, householdName = "Home" });
         response.EnsureSuccessStatusCode();
         return email;

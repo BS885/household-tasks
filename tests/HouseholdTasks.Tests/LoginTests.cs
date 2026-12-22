@@ -176,7 +176,7 @@ public class LoginTests(PostgresFixture postgres) : IDisposable
     }
 
     private HttpClient NewClient() =>
-        _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        _factory.CreateCsrfClient();
 
     private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string email, string password) =>
         client.PostAsJsonAsync("/api/auth/login", new { email, password });
