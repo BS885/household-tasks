@@ -144,7 +144,7 @@ namespace HouseholdTasks.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("household_id");
 
-                    b.Property<TimeOnly>("StartTime")
+                    b.Property<TimeOnly?>("StartTime")
                         .HasColumnType("time without time zone")
                         .HasColumnName("start_time");
 
