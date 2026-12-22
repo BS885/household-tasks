@@ -1,6 +1,4 @@
 using HouseholdTasks.Core.Auth;
-using HouseholdTasks.Core.Notifications;
-using Microsoft.Extensions.Logging;
 
 namespace HouseholdTasks.Service.Auth;
 
@@ -17,9 +15,7 @@ public sealed record RegistrationResult(IReadOnlyList<string> PasswordErrors)
 public class RegistrationService(
     IAllowedEmailList allowedEmails,
     IAccountCreator accountCreator,
-    IConfirmationLinkFactory confirmationLinks,
-    IEmailSender emailSender,
-    ILogger<RegistrationService> logger)
+    EmailConfirmationService emailConfirmation)
 {
     public async Task<RegistrationResult> RegisterAsync(
         string email, string password, string householdName, CancellationToken cancellationToken = default)
@@ -42,25 +38,10 @@ public class RegistrationService(
             // The confirmation email is sent only for a brand new account.
             if (created.Status == AccountCreationStatus.Created)
             {
-                await SendConfirmationAsync(normalizedEmail, created.UserId!, cancellationToken);
+                await emailConfirmation.SendConfirmationAsync(normalizedEmail, created.UserId!, cancellationToken);
             }
         }
 
         return new RegistrationResult([]);
-    }
-
-    private async Task SendConfirmationAsync(string email, string userId, CancellationToken cancellationToken)
-    {
-        // If the mail server is down we only log it. Answering with an error here would show that
-        // this email is approved. The account exists, and sending again (part 5-3) fixes it.
-        try
-        {
-            var link = await confirmationLinks.CreateAsync(userId);
-            await emailSender.SendAsync(AccountEmails.Confirmation(email, link), cancellationToken);
-        }
-        catch (Exception exception)
-        {
-            logger.LogError(exception, "Could not send the confirmation email for user {UserId}", userId);
-        }
     }
 }

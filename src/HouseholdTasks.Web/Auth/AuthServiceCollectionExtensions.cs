@@ -87,7 +87,9 @@ public static class AuthServiceCollectionExtensions
         // Sign-up: the use case (Service) and the parts it needs (implemented in Data).
         services.AddScoped<IAllowedEmailList, AllowedEmailList>();
         services.AddScoped<IAccountCreator, AccountCreator>();
+        services.AddScoped<IEmailConfirmer, EmailConfirmer>();
         services.AddScoped<RegistrationService>();
+        services.AddScoped<EmailConfirmationService>();
 
         // The link in the confirmation email points at this site, so it needs the public address.
         services.AddScoped<IConfirmationLinkFactory>(provider =>
