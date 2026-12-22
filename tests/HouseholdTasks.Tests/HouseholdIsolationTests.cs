@@ -96,10 +96,4 @@ public class HouseholdIsolationTests(PostgresFixture postgres)
 
         return household;
     }
-
-    // Pretends to be a specific household.
-    private sealed class FixedHousehold(int householdId) : ICurrentHousehold
-    {
-        public int? HouseholdId => householdId;
-    }
 }

@@ -6,7 +6,7 @@ namespace HouseholdTasks.Core.Settings;
 // It has only a start time and an end time, with no date, so it uses TimeOnly.
 // The Saturday-night window has no start time of its own: it starts when Shabbat ends,
 // which is calculated from the calendar. So the start time may be empty.
-public class TimeWindow
+public class TimeWindow : IHouseholdOwned
 {
     public int Id { get; set; }
 

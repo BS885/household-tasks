@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Data.Auth;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 
 namespace HouseholdTasks.Tests;
 
@@ -47,6 +48,31 @@ public class LoginTests(PostgresFixture postgres) : IDisposable
 
         Assert.Equal("House A", await HouseholdNameAsync(clientA));
         Assert.Equal("House B", await HouseholdNameAsync(clientB));
+    }
+
+    [Fact]
+    public async Task Signing_up_while_already_signed_in_still_works_and_looks_the_same()
+    {
+        // The write guard must not block account creation for someone who has a cookie already.
+        var existing = await CreateConfirmedAccountAsync("House A");
+        var client = NewClient();
+        await LoginAsync(client, existing, Password);
+        var newEmail = $"user-{Guid.NewGuid():N}@example.com";
+        await using (var db = postgres.CreateDbContext(new NoCurrentHousehold()))
+        {
+            db.AllowedEmails.Add(new AllowedEmail { Email = newEmail, CreatedAt = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+        }
+
+        var approved = await client.PostAsJsonAsync(
+            "/api/auth/register", new { email = newEmail, password = Password, householdName = "House B" });
+        var notApproved = await client.PostAsJsonAsync(
+            "/api/auth/register", new { email = $"x-{Guid.NewGuid():N}@example.com", password = Password, householdName = "House C" });
+
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        Assert.Equal(await notApproved.Content.ReadAsStringAsync(), await approved.Content.ReadAsStringAsync());
+        await using var check = postgres.CreateDbContext(new NoCurrentHousehold());
+        Assert.True(await check.Users.AnyAsync(u => u.Email == newEmail));
     }
 
     [Fact]

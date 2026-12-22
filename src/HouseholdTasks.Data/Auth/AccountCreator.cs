@@ -22,6 +22,11 @@ public class AccountCreator(UserManager<AppUser> userManager, AppDbContext db) :
 
     public async Task<AccountCreationResult> CreateAsync(string normalizedEmail, string password, string householdName)
     {
+        // Creating an account is system code: it makes a NEW household. If the person doing it
+        // happens to be signed in already (with her own cookie), the household write guard must not
+        // block it. That would also answer an approved email differently from a not approved one.
+        using var guardOff = db.DisableHouseholdWriteGuard();
+
         // Everything below happens together or not at all. If anything throws before CommitAsync,
         // disposing the transaction rolls it back, so we never keep a user without a household.
         await using var transaction = await db.Database.BeginTransactionAsync();

@@ -3,7 +3,7 @@ namespace HouseholdTasks.Core.Auth;
 // Links a signed-in user to her household.
 // Core must not depend on ASP.NET Identity, so the Data layer
 // connects this profile to the Identity user (sub-step 2.4).
-public class UserProfile
+public class UserProfile : IHouseholdOwned
 {
     public int Id { get; set; }
 

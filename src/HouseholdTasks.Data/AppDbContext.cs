@@ -38,6 +38,43 @@ public class AppDbContext : IdentityUserContext<AppUser>, IDataProtectionKeyCont
     // EF reads it again for every query instead of freezing one value into the model.
     private int? CurrentHouseholdId => _currentHousehold.HouseholdId;
 
+    private bool _writeGuardEnabled = true;
+
+    // For system code that must write across households, such as creating a new account.
+    // The guard is off only until the returned object is disposed, so use it in a "using".
+    public IDisposable DisableHouseholdWriteGuard()
+    {
+        _writeGuardEnabled = false;
+        return new GuardRestorer(this);
+    }
+
+    // Every save goes through one of these two methods (SaveChanges and SaveChangesAsync call them),
+    // so the check cannot be skipped by choosing a different overload.
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        CheckHouseholdWrites();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        CheckHouseholdWrites();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void CheckHouseholdWrites()
+    {
+        if (_writeGuardEnabled)
+        {
+            HouseholdWriteGuard.Check(ChangeTracker, CurrentHouseholdId);
+        }
+    }
+
+    private sealed class GuardRestorer(AppDbContext context) : IDisposable
+    {
+        public void Dispose() => context._writeGuardEnabled = true;
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Must come first: it defines the Identity tables. Without it they are not set up.
