@@ -53,11 +53,12 @@ The user is a junior developer who wants to learn from this project, especially 
 ## Current state
 
 - Step 1 (skeleton, Docker Compose, CI) is done and verified locally and in CI.
-- Step 2 (auth, household, settings), done so far, covered by tests (79) and verified end to end in Docker with Mailpit:
+- Step 2 (auth, household, settings), done so far, covered by tests (90) and verified end to end in Docker with Mailpit (except the 2.7 items below, which are not applied to the Docker database yet):
   - Entities, migrations, household query filter with isolation tests (2.1-2.3).
   - Email + password: register for approved emails only, email confirmation, resend, forgot and reset password, login, logout, `me` (2.4א, 2.5).
   - Rate limiting and temporary account lockout (2.6).
-- Still to do in step 2, in this order of preference: 2.7 settings API (city, time windows), 2.8 React screens (login, register, settings, plus the `/login` and `/reset-password` pages that the email links open), 2.4ב Google sign-in, 2.9 account deletion and data export, 2.10 final checks and CI.
+- 2.7 (settings API: city, household name, four time windows) is in progress. Decisions agreed with the user: scope is city + household name + the four windows only (timezone, abroad flag, candle correction and email settings come with steps 3 and 7); no default windows (an unset window is returned empty); the Saturday-night window has only an end time; time values in JSON are `"HH:mm:ss"`. Done: (1) `TimeWindow.StartTime` is now nullable, migration `MakeTimeWindowStartOptional` created (NOT yet applied to the Docker database: rebuild the image and restart web); (2) write guard in `AppDbContext` (`HouseholdWriteGuard`, `IHouseholdOwned`, `DisableHouseholdWriteGuard()` used by `AccountCreator`). Next: (3) `SettingsService` with its rules and `ISettingsStore` in Core, with unit tests; (4) store implementation in Data; (5) `GET`/`PUT /api/settings` (`[Authorize]`, household id only from the cookie); (6) tests, including that one household cannot read or change another's settings.
+- Still to do in step 2 after 2.7, in this order of preference: 2.8 React screens (login, register, settings, plus the `/login` and `/reset-password` pages that the email links open), 2.4ב Google sign-in, 2.9 account deletion and data export, 2.10 final checks and CI.
 - Needed from the user for step 2: a Google OAuth client (client ID and secret, through `.env` or user-secrets) for 2.4ב.
 - Needed later: the supported city list (step 3), the Thursday reminder time (step 7), and whether system emails are also blocked on Shabbat (step 7; today they are always sent).
 
@@ -68,7 +69,7 @@ The user is a junior developer who wants to learn from this project, especially 
 - Data Protection keys are stored in the `data_protection_keys` table without encryption (warning `XmlKeyManager[35]`). Anyone who can read the database or a backup can forge cookies. Encrypt them (for example with a certificate) in step 8.
 - Rate limiting counts by client IP. Behind the reverse proxy every request will look like the proxy's address, so configure forwarded headers with known proxies only (never trust `X-Forwarded-For` from anyone), in step 8.
 - The first start of `web` after the containers were recreated once failed with an Npgsql connection timeout and was fixed by Docker's restart. Consider a connection retry at startup in step 8.
-- Household isolation covers reads only. Writes into another household are not blocked yet: handle it when write code is written.
+- Household isolation for writes: `AppDbContext` refuses to save a row of another household while someone is signed in. Every new entity with a `household_id` must implement `IHouseholdOwned`, or it is not protected. Code that really must write across households (sign-up) switches the guard off with `using db.DisableHouseholdWriteGuard()`. Code with no household at all (seeding, the worker) is not checked.
 - `forgot-password` and `resend-confirmation` are limited per IP only, not per target address. `reset-password` and `confirm-email` are not rate limited (their tokens are long).
 - New households have an empty `City` until the city list and the settings screen exist.
 - Two simultaneous sign-ups with the same email may end in a database error (500) instead of the usual answer. Rare, not handled.
