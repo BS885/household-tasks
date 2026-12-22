@@ -1,5 +1,6 @@
 using HouseholdTasks.Data;
 using HouseholdTasks.Data.Auth;
+using HouseholdTasks.Data.Notifications;
 using HouseholdTasks.Web.Auth;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,6 +18,10 @@ builder.Services.AddData(connectionString);
 builder.Services.AddAuth(builder.Configuration.GetValue("Auth:SecureCookies", true));
 
 builder.Services.AddControllers();
+
+// Email goes through IEmailSender. Locally the server is Mailpit; production settings come in step 8.
+builder.Services.AddEmail(
+    builder.Configuration.GetSection("Email:Smtp").Get<SmtpOptions>() ?? new SmtpOptions());
 
 // Lets one central handler turn any unexpected exception into a generic 500 answer.
 builder.Services.AddProblemDetails();

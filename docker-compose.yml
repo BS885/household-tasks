@@ -53,9 +53,13 @@ services:
       Auth__SecureCookies: "false"
       # The first approved emails (comma separated), from .env. Added to allowed_emails on start.
       Auth__AllowedEmails: ${ALLOWED_EMAILS:-}
+      # Inside Docker the mail server is reachable by its service name. 1025 is Mailpit's SMTP port.
+      Email__Smtp__Host: mailpit
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   worker:
     build: .
