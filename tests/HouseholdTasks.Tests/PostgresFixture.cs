@@ -43,6 +43,9 @@ public class PostgresFixture : IAsyncLifetime
         await _container.DisposeAsync();
     }
 
+    // Lets a test start the whole web app on this same database.
+    public string ConnectionString => _container.GetConnectionString();
+
     // A new DbContext on the shared database, acting as the given household.
     public AppDbContext CreateDbContext(ICurrentHousehold household) => new(_options!, household);
 }
