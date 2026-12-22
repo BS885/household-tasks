@@ -1,21 +1,55 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using HouseholdTasks.Core.Auth;
+using HouseholdTasks.Core.Notifications;
 using HouseholdTasks.Data;
 using HouseholdTasks.Data.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace HouseholdTasks.Tests;
 
-// The web app, started on the real test database (instead of the placeholder one).
+// A mail sender for tests: keeps the emails in memory instead of sending them.
+public class FakeEmailSender : IEmailSender
+{
+    private readonly ConcurrentQueue<EmailMessage> _sent = new();
+
+    public IReadOnlyCollection<EmailMessage> Sent => _sent;
+
+    /// <summary>When true, sending throws, like a mail server that is down.</summary>
+    public bool Fail { get; set; }
+
+    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+    {
+        if (Fail)
+        {
+            throw new InvalidOperationException("The mail server is down (test).");
+        }
+
+        _sent.Enqueue(message);
+        return Task.CompletedTask;
+    }
+}
+
+// The web app, started on the real test database (instead of the placeholder one),
+// with the fake mail sender.
 public class RegistrationWebApplicationFactory(string connectionString) : TestWebApplicationFactory
 {
+    public FakeEmailSender Emails { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
         builder.UseSetting("ConnectionStrings:Default", connectionString);
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
+        });
     }
 }
 
@@ -45,6 +79,56 @@ public class RegistrationTests(PostgresFixture postgres) : IDisposable
         Assert.Equal(email, profile.Email);
         var household = await db.Households.IgnoreQueryFilters().SingleAsync(h => h.Id == profile.HouseholdId);
         Assert.Equal("The Cohens", household.Name);
+    }
+
+    [Fact]
+    public async Task Approved_new_account_gets_one_confirmation_email_with_a_link()
+    {
+        var email = await NewApprovedEmailAsync();
+
+        await RegisterAsync(email, GoodPassword, "Home");
+
+        var sent = Assert.Single(_factory.Emails.Sent);
+        Assert.Equal(email, sent.To);
+        await using var db = postgres.CreateDbContext(new NoCurrentHousehold());
+        var user = await db.Users.SingleAsync(u => u.Email == email);
+        Assert.Contains("/api/auth/confirm-email?userId=" + Uri.EscapeDataString(user.Id), sent.TextBody);
+        Assert.Contains("&token=", sent.TextBody);
+    }
+
+    [Fact]
+    public async Task No_email_is_sent_for_a_not_approved_address()
+    {
+        await RegisterAsync(NewEmail(), GoodPassword, "Home");
+
+        Assert.Empty(_factory.Emails.Sent);
+    }
+
+    [Fact]
+    public async Task Registering_twice_sends_only_one_email()
+    {
+        var email = await NewApprovedEmailAsync();
+
+        await RegisterAsync(email, GoodPassword, "Home");
+        await RegisterAsync(email, GoodPassword, "Home");
+
+        Assert.Single(_factory.Emails.Sent);
+    }
+
+    [Fact]
+    public async Task When_the_mail_server_is_down_the_answer_does_not_change_and_the_account_exists()
+    {
+        _factory.Emails.Fail = true;
+        var email = await NewApprovedEmailAsync();
+
+        var response = await RegisterAsync(email, GoodPassword, "Home");
+
+        // Same answer as for a not approved address, so the failure shows nothing about the list.
+        var notApproved = await RegisterAsync(NewEmail(), GoodPassword, "Home");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(await notApproved.Content.ReadAsStringAsync(), await response.Content.ReadAsStringAsync());
+        await using var db = postgres.CreateDbContext(new NoCurrentHousehold());
+        Assert.True(await db.Users.AnyAsync(u => u.Email == email));
     }
 
     [Fact]

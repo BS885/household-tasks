@@ -18,7 +18,8 @@ public static class AuthServiceCollectionExtensions
     /// When true the cookie is sent only over HTTPS. Must be true in production;
     /// local Docker runs over plain HTTP, so it is switched off there.
     /// </param>
-    public static IServiceCollection AddAuth(this IServiceCollection services, bool secureCookies)
+    /// <param name="publicBaseUrl">The public address of the site, used to build links in emails.</param>
+    public static IServiceCollection AddAuth(this IServiceCollection services, bool secureCookies, string publicBaseUrl)
     {
         // Lets ClaimsCurrentHousehold reach the current request (and its user).
         services.AddHttpContextAccessor();
@@ -87,6 +88,10 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<IAllowedEmailList, AllowedEmailList>();
         services.AddScoped<IAccountCreator, AccountCreator>();
         services.AddScoped<RegistrationService>();
+
+        // The link in the confirmation email points at this site, so it needs the public address.
+        services.AddScoped<IConfirmationLinkFactory>(provider =>
+            new ConfirmationLinkFactory(provider.GetRequiredService<UserManager<AppUser>>(), publicBaseUrl));
 
         return services;
     }

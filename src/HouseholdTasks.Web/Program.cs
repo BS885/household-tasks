@@ -15,7 +15,10 @@ builder.Services.AddData(connectionString);
 
 // Identity, plus the current household taken from the sign-in cookie.
 // Auth:SecureCookies defaults to true (safe). Only local Docker, which has no HTTPS, turns it off.
-builder.Services.AddAuth(builder.Configuration.GetValue("Auth:SecureCookies", true));
+builder.Services.AddAuth(
+    builder.Configuration.GetValue("Auth:SecureCookies", true),
+    builder.Configuration["App:PublicBaseUrl"]
+        ?? throw new InvalidOperationException("App:PublicBaseUrl is missing. Set App__PublicBaseUrl."));
 
 builder.Services.AddControllers();
 
