@@ -2,6 +2,7 @@ using HouseholdTasks.Core.Auth;
 using HouseholdTasks.Data;
 using HouseholdTasks.Data.Auth;
 using HouseholdTasks.Service.Auth;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -86,6 +87,19 @@ public static class AuthServiceCollectionExtensions
 
                 // The default is SameSite=None, which browsers accept only over HTTPS. Local Docker uses
                 // plain HTTP, so we use Lax: it is still sent when Google redirects back with a GET.
+                // Ask Google's answer to include "email_verified" and keep it as a claim. We trust the
+                // email only when this is true.
+                options.ClaimActions.MapJsonKey(GoogleLogin.EmailVerifiedClaim, "email_verified");
+
+                // If the person presses "Cancel" at Google, or Google reports an error, do not crash
+                // with a 500: go back to the login page, like every other Google failure.
+                options.Events.OnRemoteFailure = context =>
+                {
+                    context.Response.Redirect("/login?google=0");
+                    context.HandleResponse();
+                    return Task.CompletedTask;
+                };
+
                 options.CorrelationCookie.SameSite = SameSiteMode.Lax;
                 options.CorrelationCookie.SecurePolicy = secureCookies
                     ? CookieSecurePolicy.Always
@@ -132,6 +146,7 @@ public static class AuthServiceCollectionExtensions
         // Sign in with Google: the rules (Service) and the accounts side (Data).
         services.AddScoped<IExternalAccountStore, ExternalAccountStore>();
         services.AddScoped<GoogleSignInService>();
+        services.AddScoped<GoogleLogin>();
 
         services.AddScoped<IPasswordResetter, PasswordResetter>();
 

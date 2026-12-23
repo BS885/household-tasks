@@ -17,9 +17,14 @@ public class AuthController(
     EmailConfirmationService emailConfirmation,
     PasswordResetService passwordReset,
     IAccountSignIn accountSignIn,
-    IAccountReader accountReader)
+    IAccountReader accountReader,
+    GoogleSignInService googleSignIn,
+    GoogleLogin googleLogin)
     : ControllerBase
 {
+    // Where the browser lands after Google. Fixed paths, never an address taken from the request.
+    private const string GoogleSucceededPath = "/";
+    private const string GoogleFailedPath = "/login?google=0";
     // The same text for approved, not approved and already registered emails.
     private const string RegisterAcceptedMessage = "אם הכתובת מאושרת להרשמה, יישלח אליה מייל לאימות החשבון.";
 
@@ -125,6 +130,43 @@ public class AuthController(
         }
 
         return NoContent();
+    }
+
+    // The React "sign in with Google" button is a normal link to this address (the browser leaves the
+    // page, so this is a GET and not an API call). We send the browser to Google. When Google sign-in
+    // is not configured we do not fail with an error page: the person lands on the login page.
+    [EnableRateLimiting(RateLimitPolicies.Login)]
+    [HttpGet("google/start")]
+    public async Task<IActionResult> GoogleStart()
+    {
+        if (!await googleLogin.IsEnabledAsync())
+        {
+            return Redirect(GoogleFailedPath);
+        }
+
+        return Challenge(
+            googleLogin.CreateChallengeProperties("/api/auth/google/callback"),
+            ExternalLoginProviders.Google);
+    }
+
+    // Google sends the browser here, after the Google handler already checked the "state" and kept
+    // Google's answer in a temporary cookie. Every failure ends on the same page with no explanation,
+    // so nobody can learn which emails are approved or have an account.
+    [EnableRateLimiting(RateLimitPolicies.Login)]
+    [HttpGet("google/callback")]
+    public async Task<IActionResult> GoogleCallback(CancellationToken cancellationToken)
+    {
+        var profile = await googleLogin.ReadProfileAsync();
+        if (profile is null)
+        {
+            return Redirect(GoogleFailedPath);
+        }
+
+        var decision = await googleSignIn.SignInAsync(profile, cancellationToken);
+        var signedIn = decision.Succeeded && await googleLogin.SignInAsync(decision.UserId!);
+
+        await googleLogin.ClearExternalCookieAsync();
+        return Redirect(signedIn ? GoogleSucceededPath : GoogleFailedPath);
     }
 
     [HttpPost("logout")]
