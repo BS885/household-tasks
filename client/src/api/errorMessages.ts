@@ -9,6 +9,7 @@ const CODE_MESSAGES: Record<string, string> = {
   HouseholdNameInvalid: 'יש להזין שם לבית (עד 100 תווים).',
 }
 
+export const PASSWORDS_DIFFER = 'הסיסמאות אינן זהות.'
 export const LOGIN_FAILED = 'האימייל או הסיסמה שגויים, או שכתובת המייל עדיין לא אומתה.'
 const TOO_MANY_REQUESTS = 'יותר מדי ניסיונות. נסי שוב בעוד כמה דקות.'
 const NO_CONNECTION = 'אין חיבור לשרת. נסי שוב בעוד רגע.'

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { resetPassword } from '../api/authApi'
-import { messageFor } from '../api/errorMessages'
+import { PASSWORDS_DIFFER, messageFor } from '../api/errorMessages'
 import './AuthPages.css'
 
 // The link in the reset email opens /reset-password?userId=...&token=...
@@ -11,6 +11,7 @@ export default function ResetPasswordPage() {
   const token = searchParams.get('token')
 
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -31,6 +32,10 @@ export default function ResetPasswordPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    if (password !== confirmPassword) {
+      setError(PASSWORDS_DIFFER)
+      return
+    }
     setBusy(true)
     try {
       await resetPassword(userId!, token!, password)
@@ -66,6 +71,16 @@ export default function ResetPasswordPage() {
             minLength={10}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          אימות סיסמה
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             required
           />
         </label>

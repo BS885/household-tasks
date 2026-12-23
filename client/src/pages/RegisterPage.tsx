@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { register } from '../api/authApi'
-import { messageFor } from '../api/errorMessages'
+import { PASSWORDS_DIFFER, messageFor } from '../api/errorMessages'
 import './AuthPages.css'
 
 // The server answers the same way for every email, approved or not, so that nobody can
@@ -11,6 +11,7 @@ const REGISTER_ACCEPTED = 'אם הכתובת מאושרת להרשמה, יישל
 export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [householdName, setHouseholdName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
@@ -19,6 +20,11 @@ export default function RegisterPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    // Checked here, before anything is sent: a typo should not cost a request.
+    if (password !== confirmPassword) {
+      setError(PASSWORDS_DIFFER)
+      return
+    }
     setBusy(true)
     try {
       await register(email, password, householdName)
@@ -65,6 +71,16 @@ export default function RegisterPage() {
             minLength={10}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          אימות סיסמה
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             required
           />
         </label>
