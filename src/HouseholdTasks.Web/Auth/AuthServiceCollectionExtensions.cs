@@ -129,6 +129,10 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<RegistrationService>();
         services.AddScoped<EmailConfirmationService>();
 
+        // Sign in with Google: the rules (Service) and the accounts side (Data).
+        services.AddScoped<IExternalAccountStore, ExternalAccountStore>();
+        services.AddScoped<GoogleSignInService>();
+
         services.AddScoped<IPasswordResetter, PasswordResetter>();
 
         // Sign-in, sign-out and "who am I".
