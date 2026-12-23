@@ -1,0 +1,30 @@
+.settings-page {
+  max-width: 30rem;
+}
+
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.settings-page fieldset {
+  border: 1px solid #d0c8b8;
+  border-radius: 0.4rem;
+  padding: 0.75rem;
+}
+
+.settings-page .hint {
+  margin: 0 0 0.5rem;
+  color: #6b6455;
+  font-size: 0.9rem;
+}
+
+.settings-page .time-row {
+  display: flex;
+  gap: 1rem;
+}
+
+.settings-page .time-row label {
+  flex: 1;
+}

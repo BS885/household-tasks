@@ -28,7 +28,7 @@ export default function LoginPage() {
       await login(email, password)
       // The cookie is set now. Ask who we are, and keep the answer in the store.
       dispatch(signedIn(await getMe()))
-      navigate('/')
+      navigate('/settings')
     } catch (failure) {
       setError(messageFor(failure, LOGIN_FAILED))
     } finally {
