@@ -1,0 +1,31 @@
+.auth-page {
+  max-width: 22rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+.auth-page form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.auth-page label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.auth-page input,
+.auth-page button {
+  font: inherit;
+  padding: 0.5rem;
+}
+
+.auth-page .error {
+  color: #b42318;
+}
+
+.auth-page .notice {
+  color: #067647;
+}

@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { api } from './api/apiClient'
+import { getMe } from './api/authApi'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import { signedIn, signedOut } from './store/authSlice'
+import { useAppDispatch } from './store/hooks'
 import './App.css'
 
 type ServerStatus = 'בודק…' | 'תקין' | 'אין חיבור לשרת'
@@ -34,11 +39,21 @@ function Placeholder({ title }: { title: string }) {
 }
 
 export default function App() {
+  const dispatch = useAppDispatch()
+
+  // On page load, ask the server who is signed in (the cookie decides). Without this
+  // the store would say "unknown" after every refresh, even for a signed-in user.
+  useEffect(() => {
+    getMe()
+      .then((account) => dispatch(signedIn(account)))
+      .catch(() => dispatch(signedOut()))
+  }, [dispatch])
+
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/login" element={<Placeholder title="כניסה" />} />
-      <Route path="/register" element={<Placeholder title="הרשמה" />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
       <Route path="/reset-password" element={<Placeholder title="איפוס סיסמה" />} />
       <Route path="/settings" element={<Placeholder title="הגדרות" />} />
       <Route path="*" element={<Placeholder title="הדף לא נמצא" />} />
