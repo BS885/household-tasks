@@ -1,0 +1,20 @@
+.google-divider {
+  margin: 1.25rem 0 0.75rem;
+  text-align: center;
+  color: #6b6455;
+}
+
+.google-button {
+  display: block;
+  padding: 0.6rem;
+  border: 1px solid #c4bba8;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: #1f2933;
+  text-align: center;
+  text-decoration: none;
+}
+
+.google-button:hover {
+  background: #f4efe6;
+}
