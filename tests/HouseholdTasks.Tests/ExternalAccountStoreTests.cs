@@ -70,7 +70,7 @@ public class ExternalAccountStoreTests(PostgresFixture postgres) : IDisposable
         await using var db = postgres.CreateDbContext(new NoCurrentHousehold());
         var profile = await db.UserProfiles.IgnoreQueryFilters().Include(p => p.Household)
             .SingleAsync(p => p.IdentityUserId == userId);
-        Assert.Equal("Google house", profile.Household.Name);
+        Assert.Equal("Google house", profile.Household!.Name);
         Assert.Equal(email, profile.Email);
     }
 
