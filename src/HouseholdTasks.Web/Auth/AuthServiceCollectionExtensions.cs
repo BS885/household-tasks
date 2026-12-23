@@ -19,7 +19,14 @@ public static class AuthServiceCollectionExtensions
     /// local Docker runs over plain HTTP, so it is switched off there.
     /// </param>
     /// <param name="publicBaseUrl">The public address of the site, used to build links in emails.</param>
-    public static IServiceCollection AddAuth(this IServiceCollection services, bool secureCookies, string publicBaseUrl)
+    /// <param name="googleClientId">From the Google OAuth client. Empty means Google sign-in is switched off.</param>
+    /// <param name="googleClientSecret">From the Google OAuth client. Never log it or put it in git.</param>
+    public static IServiceCollection AddAuth(
+        this IServiceCollection services,
+        bool secureCookies,
+        string publicBaseUrl,
+        string? googleClientId = null,
+        string? googleClientSecret = null)
     {
         // Lets ClaimsCurrentHousehold reach the current request (and its user).
         services.AddHttpContextAccessor();
@@ -58,9 +65,33 @@ public static class AuthServiceCollectionExtensions
             .PersistKeysToDbContext<AppDbContext>();
 
         // Sign-in by cookie. This also registers the data-protection (encryption) services.
-        services
-            .AddAuthentication(IdentityConstants.ApplicationScheme)
-            .AddIdentityCookies();
+        var authentication = services.AddAuthentication(IdentityConstants.ApplicationScheme);
+        authentication.AddIdentityCookies();
+
+        // Google sign-in. Added only when both values exist, so the site works without Google.
+        if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
+        {
+            authentication.AddGoogle(options =>
+            {
+                options.ClientId = googleClientId;
+                options.ClientSecret = googleClientSecret;
+
+                // Google's answer is kept for a few minutes in Identity's temporary "external" cookie.
+                // Our own code then decides (approved list, account) and signs in with the normal cookie.
+                options.SignInScheme = IdentityConstants.ExternalScheme;
+
+                // Google sends the browser back to this address on our site (the default is /signin-google).
+                // It must be written in the Google console as an Authorized redirect URI.
+                options.CallbackPath = "/signin-google";
+
+                // The default is SameSite=None, which browsers accept only over HTTPS. Local Docker uses
+                // plain HTTP, so we use Lax: it is still sent when Google redirects back with a GET.
+                options.CorrelationCookie.SameSite = SameSiteMode.Lax;
+                options.CorrelationCookie.SecurePolicy = secureCookies
+                    ? CookieSecurePolicy.Always
+                    : CookieSecurePolicy.SameAsRequest;
+            });
+        }
 
         services.ConfigureApplicationCookie(options =>
         {

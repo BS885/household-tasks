@@ -53,6 +53,9 @@ services:
       Auth__SecureCookies: "false"
       # The first approved emails (comma separated), from .env. Added to allowed_emails on start.
       Auth__AllowedEmails: ${ALLOWED_EMAILS:-}
+      # Google sign-in (optional). Both values come from .env; empty means Google sign-in is off.
+      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
       # Inside Docker the mail server is reachable by its service name. 1025 is Mailpit's SMTP port.
       Email__Smtp__Host: mailpit
     depends_on:

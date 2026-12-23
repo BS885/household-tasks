@@ -15,4 +15,8 @@
     <ProjectReference Include="..\HouseholdTasks.Core\HouseholdTasks.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="9.0.23" />
+  </ItemGroup>
+
 </Project>

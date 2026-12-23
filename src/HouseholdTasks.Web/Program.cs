@@ -23,7 +23,10 @@ var secureCookies = builder.Configuration.GetValue("Auth:SecureCookies", true);
 builder.Services.AddAuth(
     secureCookies,
     builder.Configuration["App:PublicBaseUrl"]
-        ?? throw new InvalidOperationException("App:PublicBaseUrl is missing. Set App__PublicBaseUrl."));
+        ?? throw new InvalidOperationException("App:PublicBaseUrl is missing. Set App__PublicBaseUrl."),
+    // Optional: without them Google sign-in is simply not available.
+    builder.Configuration["Authentication:Google:ClientId"],
+    builder.Configuration["Authentication:Google:ClientSecret"]);
 
 // The anti-CSRF token options. The check itself is the filter added to AddControllersWithViews below.
 builder.Services.AddCsrfProtection(secureCookies);
