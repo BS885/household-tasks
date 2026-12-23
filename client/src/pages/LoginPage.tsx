@@ -4,6 +4,7 @@ import { getMe, login } from '../api/authApi'
 import { LOGIN_FAILED, messageFor } from '../api/errorMessages'
 import { useAppDispatch } from '../store/hooks'
 import { signedIn } from '../store/authSlice'
+import EmailConfirmedPage from './EmailConfirmedPage'
 import './AuthPages.css'
 
 export default function LoginPage() {
@@ -35,12 +36,14 @@ export default function LoginPage() {
     }
   }
 
+  // Coming from the email link: show a full result page instead of the form.
+  if (confirmed === '1' || confirmed === '0') {
+    return <EmailConfirmedPage success={confirmed === '1'} />
+  }
+
   return (
     <main className="auth-page">
       <h1>כניסה</h1>
-
-      {confirmed === '1' && <p className="notice">כתובת המייל אומתה. אפשר להיכנס.</p>}
-      {confirmed === '0' && <p className="error">קישור האימות אינו תקין או שפג תוקפו.</p>}
 
       <form onSubmit={handleSubmit}>
         <label>
@@ -72,7 +75,7 @@ export default function LoginPage() {
       </form>
 
       <p>
-        <Link to="/register">הרשמה</Link> · <Link to="/reset-password">שכחתי סיסמה</Link>
+        <Link to="/register">הרשמה</Link> · <Link to="/forgot-password">שכחתי סיסמה</Link>
       </p>
     </main>
   )

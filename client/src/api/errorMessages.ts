@@ -5,6 +5,7 @@ const CODE_MESSAGES: Record<string, string> = {
   EmailInvalid: 'כתובת המייל אינה תקינה.',
   PasswordInvalid: 'יש להזין סיסמה.',
   PasswordTooShort: 'הסיסמה קצרה מדי. נדרשים לפחות 10 תווים.',
+  InvalidToken: 'קישור האיפוס אינו תקין או שפג תוקפו. אפשר לבקש קישור חדש.',
   HouseholdNameInvalid: 'יש להזין שם לבית (עד 100 תווים).',
 }
 

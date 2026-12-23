@@ -16,6 +16,14 @@ export async function register(email: string, password: string, householdName: s
   await api.post('/api/auth/register', { email, password, householdName })
 }
 
+export async function forgotPassword(email: string): Promise<void> {
+  await api.post('/api/auth/forgot-password', { email })
+}
+
+export async function resetPassword(userId: string, token: string, newPassword: string): Promise<void> {
+  await api.post('/api/auth/reset-password', { userId, token, newPassword })
+}
+
 export async function logout(): Promise<void> {
   await api.post('/api/auth/logout')
 }

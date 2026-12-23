@@ -29,3 +29,37 @@
 .auth-page .notice {
   color: #067647;
 }
+
+.result-page {
+  text-align: center;
+}
+
+.result-icon {
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  color: #fff;
+}
+
+.result-icon.ok {
+  background: #067647;
+}
+
+.result-icon.bad {
+  background: #b42318;
+}
+
+.button-link {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.6rem 1.5rem;
+  border-radius: 0.4rem;
+  background: #1f2933;
+  color: #fff;
+  text-decoration: none;
+}

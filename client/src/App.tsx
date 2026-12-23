@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { api } from './api/apiClient'
 import { getMe } from './api/authApi'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 import { signedIn, signedOut } from './store/authSlice'
 import { useAppDispatch } from './store/hooks'
 import './App.css'
@@ -54,7 +56,8 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
-      <Route path="/reset-password" element={<Placeholder title="איפוס סיסמה" />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/settings" element={<Placeholder title="הגדרות" />} />
       <Route path="*" element={<Placeholder title="הדף לא נמצא" />} />
     </Routes>
