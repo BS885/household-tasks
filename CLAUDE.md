@@ -47,6 +47,7 @@ The user is a junior developer who wants to learn from this project, especially 
 - Ports: web `8080`, Mailpit UI `8025`, Adminer `127.0.0.1:8081` (only with `docker compose --profile tools up -d adminer`).
 - Look at the database with `docker compose exec -T postgres sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'` and pipe the SQL through stdin (avoids PowerShell quoting). Use `docker compose config --quiet`, never plain `config`, so the password is not printed.
 - `.env` also holds `ALLOWED_EMAILS` (comma separated). On web start it is added to `allowed_emails`: it only adds, never removes. Do not print its values.
+- Trying the flows by hand: register with an address from `ALLOWED_EMAILS` (an address that is not on the list, or one that already has an account, gets the same answer and no email), then open the link in Mailpit. Mailpit's API returns the link with `\u0026` for `&` and `\r\n` after it; clean both before calling it with curl. The first address on the list already registered cannot be registered again; to start over, delete the rows of `users` and `households` (they cascade) and keep `allowed_emails`.
 - Tests (`dotnet test`) need Docker running: they start a real Postgres with Testcontainers. The bash tool has no `python`; use `sed` or the editing tools.
 - The `web` container applies migrations on start (`Database__MigrateOnStartup`), the worker must not.
 - CI (`.github/workflows/ci.yml`) has three jobs: .NET build and test, React build, Docker image build (no push). It is green. Node 20 deprecation warnings on the actions are known and not urgent.
@@ -59,17 +60,26 @@ The user is a junior developer who wants to learn from this project, especially 
   - Email + password: register for approved emails only, email confirmation, resend, forgot and reset password, login, logout, `me` (2.4א, 2.5).
   - Rate limiting and temporary account lockout (2.6).
 - 2.7 (settings API: city, household name, four time windows) is done (`GET`/`PUT /api/settings`, covered by unit and API tests). Decisions agreed with the user: scope is city + household name + the four windows only (timezone, abroad flag, candle correction and email settings come with steps 3 and 7); no default windows (an unset window is returned empty); the Saturday-night window has only an end time; time values in JSON are `"HH:mm:ss"`. Done: (1) `TimeWindow.StartTime` is now nullable, migration `MakeTimeWindowStartOptional` created and applied to the Docker database; (2) write guard in `AppDbContext` (`HouseholdWriteGuard`, `IHouseholdOwned`, `DisableHouseholdWriteGuard()` used by `AccountCreator`). Then built: `SettingsService` and `ISettingsStore` (Service/Core, rules that answer with error codes, a window must start before it ends so a window across midnight is refused), `SettingsStore` (Data), and `GET`/`PUT /api/settings` (`[Authorize]`, household id only from the cookie). A window that is not sent in a `PUT` stays as it is; a window sent with empty times is cleared (its row is deleted). Enums travel in JSON as names ("Main", "SaturdayNight"). The CSRF filter (see Architecture decisions) was added right after 2.7.
-- Still to do in step 2 after 2.7, in this order of preference: 2.8 React screens (login, register, settings, plus the `/login` and `/reset-password` pages that the email links open), 2.4ב Google sign-in, 2.9 account deletion and data export, 2.10 final checks and CI.
+- 2.8 (React screens) is done and was checked in the browser against the Docker stack (see "React app" below): login, register, email-confirmed result page, forgot and reset password, settings with sign-out, and a guard for signed-in pages. It has no automated tests yet (the CI React job only builds and lints).
+- Still to do in step 2, in this order of preference: 2.4ב Google sign-in, 2.9 account deletion and data export, 2.10 final checks and CI.
 - Needed from the user for step 2: a Google OAuth client (client ID and secret, through `.env` or user-secrets) for 2.4ב.
 - Needed later: the supported city list (step 3), the Thursday reminder time (step 7), and whether system emails are also blocked on Shabbat (step 7; today they are always sent).
 
-## Requirements for the React app (2.8)
+## React app (`client/`, built in 2.8)
 
-- One central function sends every request to the server. No component calls `fetch` directly.
-- Before every POST/PUT/PATCH/DELETE it asks `GET /api/auth/csrf` and sends the token in the `X-CSRF-TOKEN` header. Asking again for every request is simple and always correct (the test client does it). If the token is cached to save requests, drop it after sign-in and sign-out.
-- Cookies are sent with every request (`credentials: 'same-origin'`, or `include` if the origin differs).
-- Ask for a new token after sign-in and after sign-out: the token is bound to who is signed in, and a token taken before sign-in is refused after it.
-- Open decision: should React and the server share one address? In production they do (the web image serves React from `wwwroot`). In development a Vite proxy to the server keeps it same-origin and avoids CORS. If they ever differ, plan CORS with credentials and the cookie settings first: the antiforgery cookie is SameSite=Strict and is not sent across sites.
+Decisions the user made: axios for requests, Redux Toolkit for state, react-router-dom for pages.
+
+- One axios instance, `src/api/apiClient.ts`, sends every request. No component calls axios or `fetch` directly. One small function per endpoint lives in `src/api/authApi.ts` and `src/api/settingsApi.ts`; screens call those.
+- A request interceptor asks `GET /api/auth/csrf` before every POST/PUT/PATCH/DELETE and sets `X-CSRF-TOKEN`. A fresh token each time is deliberate (the token is bound to who is signed in, so sign-in and sign-out need no special handling). The token call uses plain axios, not the instance, or it would loop.
+- A response interceptor turns every failure into an `ApiError` (`status`, `fieldCodes`). Status 0 means no answer.
+- Error codes become Hebrew in `src/api/errorMessages.ts` (`messageFor`). Server texts are not shown, except that a login 401 uses one fixed message. A new server error code needs a line there.
+- Register, forgot-password and login failures show fixed neutral messages, so the screens never reveal whether an email exists or is approved.
+- Redux (`src/store`): one slice, `auth`, with `status` (`unknown` | `signedOut` | `signedIn`) and the account from `GET /api/auth/me`. `unknown` is separate so the page can wait instead of flashing the login screen. `App.tsx` calls `me` on load. Use the typed hooks in `store/hooks.ts`.
+- Routes: `/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/settings` (wrapped in `RequireAuth`). `/login?emailConfirmed=1|0` shows the result page that the email link ends on; the server redirects to those two fixed paths, so the screens depend on them. The reset email link opens `/reset-password?userId=&token=`.
+- Register and reset-password ask for the password twice; the match is checked in the browser only.
+- Settings: city is free text until the supported city list exists (step 3). Times are `"HH:mm"` in the form and `"HH:mm:ss"` on the wire. All four windows are sent on save; empty times clear a window. Saturday night sends an end time only.
+- React and the server share one address. In production the web image serves React from `wwwroot` and the server falls back to `index.html` for any path. In development the Vite proxy sends `/api` and `/health` to `localhost:8080` (the Docker web container), so there is no CORS. If the addresses ever differ, plan CORS with credentials and the cookie settings first: the antiforgery cookie is SameSite=Strict and is not sent across sites.
+- To see a React change at `localhost:8080`: `docker compose build web` (run in the background, it is slow), then `docker compose up -d --no-build`. Use a hard refresh if the old page shows. For fast feedback run `npm run dev` in `client/` (`localhost:5173`) against the running containers.
 
 ## Known gaps to close (do not forget)
 
@@ -80,6 +90,7 @@ The user is a junior developer who wants to learn from this project, especially 
 - The first start of `web` after the containers were recreated once failed with an Npgsql connection timeout and was fixed by Docker's restart. Consider a connection retry at startup in step 8.
 - Household isolation for writes: `AppDbContext` refuses to save a row of another household while someone is signed in. Every new entity with a `household_id` must implement `IHouseholdOwned`, or it is not protected. Code that really must write across households (sign-up) switches the guard off with `using db.DisableHouseholdWriteGuard()`. Code with no household at all (seeding, the worker) is not checked.
 - `forgot-password` and `resend-confirmation` are limited per IP only, not per target address. `reset-password` and `confirm-email` are not rate limited (their tokens are long).
-- New households have an empty `City` until the city list and the settings screen exist.
+- New households have an empty `City` until the city list exists. The settings screen takes free text for now.
+- The React app has no automated tests. The household name kept in the Redux store (from `me`) is not refreshed after the settings are saved; no screen shows it yet.
 - Two simultaneous sign-ups with the same email may end in a database error (500) instead of the usual answer. Rare, not handled.
 - Sender name `Household Tasks` and address `no-reply@localhost` are placeholders until step 8.
