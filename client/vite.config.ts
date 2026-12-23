@@ -7,7 +7,9 @@ export default defineConfig({
   server: {
     // בפיתוח: בקשות ל-API עוברות לשרת ה-.NET
     proxy: {
-      '/health': 'http://localhost:5000',
+      '/health': 'http://localhost:8080',
+      // The web container in docker-compose listens on 8080.
+      '/api': 'http://localhost:8080',
     },
   },
 })
