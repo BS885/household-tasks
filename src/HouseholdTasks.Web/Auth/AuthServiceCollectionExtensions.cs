@@ -160,6 +160,10 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<IAccountSignIn, IdentityAccountSignIn>();
         services.AddScoped<IAccountReader, AccountReader>();
 
+        // Export of the account data and deletion of the account.
+        services.AddScoped<IAccountDataStore, AccountDataStore>();
+        services.AddScoped<AccountService>();
+
         // By default the security stamp (which changes when the password is reset) is checked only
         // every 30 minutes, so an old cookie would keep working for that long. Zero means it is
         // checked on every request: a small database query, worth it for this size of system.
