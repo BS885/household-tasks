@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { register } from '../api/authApi'
 import { PASSWORDS_DIFFER, messageFor } from '../api/errorMessages'
+import GoogleButton from '../components/GoogleButton'
 import './AuthPages.css'
 
 // The server answers the same way for every email, approved or not, so that nobody can
@@ -101,6 +102,9 @@ export default function RegisterPage() {
           {busy ? 'שולחת…' : 'הרשמה'}
         </button>
       </form>
+
+      <p className="google-divider">או</p>
+      <GoogleButton label="הרשמה עם Google" />
 
       <p>
         יש לך חשבון? <Link to="/login">כניסה</Link>

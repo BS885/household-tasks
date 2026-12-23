@@ -15,7 +15,8 @@ public class GoogleLogin(
     SignInManager<AppUser> signInManager,
     UserManager<AppUser> userManager,
     IAuthenticationSchemeProvider schemes,
-    IHttpContextAccessor httpContextAccessor)
+    IHttpContextAccessor httpContextAccessor,
+    ILogger<GoogleLogin> logger)
 {
     /// <summary>The custom claim that carries Google's "email_verified" (see AddAuth).</summary>
     public const string EmailVerifiedClaim = "urn:google:email_verified";
@@ -34,17 +35,26 @@ public class GoogleLogin(
         var info = await signInManager.GetExternalLoginInfoAsync();
         if (info is null || info.LoginProvider != ExternalLoginProviders.Google)
         {
+            // Usually: the temporary cookie did not come back with the request, or it expired.
+            logger.LogWarning("Google sign-in: no valid answer from Google in the temporary cookie");
             return null;
         }
 
         var email = info.Principal.FindFirstValue(ClaimTypes.Email);
         if (string.IsNullOrWhiteSpace(email))
         {
+            logger.LogWarning("Google sign-in: the answer from Google has no email claim");
             return null;
         }
 
         // A missing claim means "not verified": we trust the email only when Google says so.
-        var verified = bool.TryParse(info.Principal.FindFirstValue(EmailVerifiedClaim), out var parsed) && parsed;
+        var verifiedClaim = info.Principal.FindFirstValue(EmailVerifiedClaim);
+        var verified = bool.TryParse(verifiedClaim, out var parsed) && parsed;
+        if (!verified)
+        {
+            // The claim value is "true"/"false" or missing, never personal data, so it is safe to log.
+            logger.LogWarning("Google sign-in: email_verified claim is {Claim}", verifiedClaim ?? "(missing)");
+        }
 
         return new GoogleProfile(info.ProviderKey, email, verified, info.Principal.FindFirstValue(ClaimTypes.Name));
     }
@@ -58,6 +68,7 @@ public class GoogleLogin(
         var user = await userManager.FindByIdAsync(userId);
         if (user is null || await userManager.IsLockedOutAsync(user) || !await signInManager.CanSignInAsync(user))
         {
+            logger.LogWarning("Google sign-in: the account may not sign in now (missing, locked or email not confirmed)");
             return false;
         }
 

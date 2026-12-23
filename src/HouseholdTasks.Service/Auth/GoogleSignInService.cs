@@ -3,7 +3,11 @@ using HouseholdTasks.Core.Auth;
 namespace HouseholdTasks.Service.Auth;
 
 /// <param name="UserId">The user to sign in. Null for every kind of failure.</param>
-public sealed record GoogleSignInResult(string? UserId)
+/// <param name="FailureReason">
+/// Why it failed, only for the server log. It must never reach the browser, because it would show
+/// which emails are approved. Null on success.
+/// </param>
+public sealed record GoogleSignInResult(string? UserId, string? FailureReason = null)
 {
     public bool Succeeded => UserId is not null;
 }
@@ -22,7 +26,7 @@ public class GoogleSignInService(IAllowedEmailList allowedEmails, IExternalAccou
         // anyone could claim someone else's address.
         if (!profile.EmailVerified || string.IsNullOrWhiteSpace(profile.Email) || string.IsNullOrWhiteSpace(profile.Subject))
         {
-            return Failed();
+            return Failed("EmailNotVerifiedOrMissing");
         }
 
         // Sign-up is for approved emails only, also through Google. We check it every time,
@@ -30,7 +34,7 @@ public class GoogleSignInService(IAllowedEmailList allowedEmails, IExternalAccou
         var email = EmailNormalizer.Normalize(profile.Email);
         if (!await allowedEmails.ContainsAsync(email, cancellationToken))
         {
-            return Failed();
+            return Failed("EmailNotApproved");
         }
 
         // 1. This Google account was used before.
@@ -52,7 +56,7 @@ public class GoogleSignInService(IAllowedEmailList allowedEmails, IExternalAccou
         userId = await accounts.CreateAsync(
             email, ExternalLoginProviders.Google, profile.Subject, DefaultHouseholdName(profile.DisplayName));
 
-        return new GoogleSignInResult(userId);
+        return userId is null ? Failed("AccountCreationFailed") : new GoogleSignInResult(userId);
     }
 
     // There is no "household name" field on Google sign-in, so we suggest one. It can be changed in settings.
@@ -63,5 +67,5 @@ public class GoogleSignInService(IAllowedEmailList allowedEmails, IExternalAccou
         return name.Length > MaxHouseholdNameLength ? name[..MaxHouseholdNameLength] : name;
     }
 
-    private static GoogleSignInResult Failed() => new(null);
+    private static GoogleSignInResult Failed(string reason) => new(null, reason);
 }

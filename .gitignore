@@ -27,3 +27,7 @@ pgdata/
 .vscode/
 Thumbs.db
 .DS_Store
+
+# This machine only: the NetFree root certificate and the compose override that uses it
+certs/
+docker-compose.override.yml

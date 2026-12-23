@@ -19,7 +19,8 @@ public class AuthController(
     IAccountSignIn accountSignIn,
     IAccountReader accountReader,
     GoogleSignInService googleSignIn,
-    GoogleLogin googleLogin)
+    GoogleLogin googleLogin,
+    ILogger<AuthController> logger)
     : ControllerBase
 {
     // Where the browser lands after Google. Fixed paths, never an address taken from the request.
@@ -163,6 +164,12 @@ public class AuthController(
         }
 
         var decision = await googleSignIn.SignInAsync(profile, cancellationToken);
+        if (!decision.Succeeded)
+        {
+            // Only the server log gets the reason. The browser gets the same redirect every time.
+            logger.LogWarning("Google sign-in refused: {Reason}", decision.FailureReason);
+        }
+
         var signedIn = decision.Succeeded && await googleLogin.SignInAsync(decision.UserId!);
 
         await googleLogin.ClearExternalCookieAsync();

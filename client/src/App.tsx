@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './api/apiClient'
 import { getMe } from './api/authApi'
 import RequireAuth from './components/RequireAuth'
@@ -9,26 +9,35 @@ import RegisterPage from './pages/RegisterPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import SettingsPage from './pages/SettingsPage'
 import { signedIn, signedOut } from './store/authSlice'
-import { useAppDispatch } from './store/hooks'
+import { useAppDispatch, useAppSelector } from './store/hooks'
 import './App.css'
 
 type ServerStatus = 'בודק…' | 'תקין' | 'אין חיבור לשרת'
 
 function Home() {
-  const [status, setStatus] = useState<ServerStatus>('בודק…')
+  const status = useAppSelector((state) => state.auth.status)
+  const [serverStatus, setServerStatus] = useState<ServerStatus>('בודק…')
 
   useEffect(() => {
     api
       .get('/health')
-      .then(() => setStatus('תקין'))
-      .catch(() => setStatus('אין חיבור לשרת'))
+      .then(() => setServerStatus('תקין'))
+      .catch(() => setServerStatus('אין חיבור לשרת'))
   }, [])
+
+  // Google sign-in ends on "/", so a signed-in person is sent on to the settings screen.
+  // While we do not know yet (the page just loaded), show nothing instead of the welcome text.
+  if (status === 'unknown') return <p className="welcome">טוען…</p>
+  if (status === 'signedIn') return <Navigate to="/settings" replace />
 
   return (
     <main className="welcome">
       <h1>ניהול משימות הבית</h1>
       <p>מה עושים היום, ובאיזו שעה.</p>
-      <p className="status">מצב השרת: {status}</p>
+      <p className="status">מצב השרת: {serverStatus}</p>
+      <p>
+        <Link to="/login">כניסה</Link> · <Link to="/register">הרשמה</Link>
+      </p>
     </main>
   )
 }

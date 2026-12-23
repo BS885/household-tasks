@@ -4,6 +4,7 @@ import { getMe, login } from '../api/authApi'
 import { LOGIN_FAILED, messageFor } from '../api/errorMessages'
 import { useAppDispatch } from '../store/hooks'
 import { signedIn } from '../store/authSlice'
+import GoogleButton from '../components/GoogleButton'
 import EmailConfirmedPage from './EmailConfirmedPage'
 import './AuthPages.css'
 
@@ -19,6 +20,10 @@ export default function LoginPage() {
 
   // The link in the confirmation email opens /login?emailConfirmed=1 (or 0).
   const confirmed = searchParams.get('emailConfirmed')
+
+  // The server sends the browser to /login?google=0 when Google sign-in did not finish.
+  // It never says why (for example an address that is not approved), so the text is the same for all.
+  const googleFailed = searchParams.get('google') === '0'
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault() // stop the browser from reloading the page
@@ -44,6 +49,12 @@ export default function LoginPage() {
   return (
     <main className="auth-page">
       <h1>כניסה</h1>
+
+      {googleFailed && (
+        <p className="error" role="alert">
+          הכניסה עם Google לא הושלמה. אפשר לנסות שוב, או להיכנס עם מייל וסיסמה.
+        </p>
+      )}
 
       <form onSubmit={handleSubmit}>
         <label>
@@ -73,6 +84,9 @@ export default function LoginPage() {
           {busy ? 'נכנסת…' : 'כניסה'}
         </button>
       </form>
+
+      <p className="google-divider">או</p>
+      <GoogleButton label="כניסה עם Google" />
 
       <p>
         <Link to="/register">הרשמה</Link> · <Link to="/forgot-password">שכחתי סיסמה</Link>

@@ -95,6 +95,12 @@ public static class AuthServiceCollectionExtensions
                 // with a 500: go back to the login page, like every other Google failure.
                 options.Events.OnRemoteFailure = context =>
                 {
+                    // The reason is for the server log only (for example "Correlation failed" or
+                    // "access_denied"). It does not contain secrets. The browser just goes to the login page.
+                    context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("HouseholdTasks.GoogleSignIn")
+                        .LogWarning("Google sign-in failed at Google's handler: {Reason}", context.Failure?.Message);
+
                     context.Response.Redirect("/login?google=0");
                     context.HandleResponse();
                     return Task.CompletedTask;
