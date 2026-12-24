@@ -1,0 +1,5 @@
+# Known false positives for gitleaks. One fingerprint per line.
+# Format: <commit>:<file>:<rule>:<line>
+
+# A deliberately wrong password used by the lockout test. Not a real secret.
+bd064a24e41de47715ad6760f46a0e294960103f:tests/HouseholdTasks.Tests/LockoutTests.cs:generic-api-key:17
