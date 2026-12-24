@@ -14,6 +14,9 @@ const CODE_MESSAGES: Record<string, string> = {
   WindowStartMustBeBeforeEnd: 'שעת ההתחלה חייבת להיות לפני שעת הסיום. חלון שעובר את חצות אינו נתמך.',
   WindowTypeInvalid: 'סוג חלון הזמן אינו תקין.',
   TimeWindowsInvalid: 'חלונות הזמן אינם תקינים.',
+  ConfirmationEmailMismatch: 'כתובת המייל שהוקלדה אינה תואמת לכתובת של החשבון.',
+  PasswordRequired: 'לחשבון הזה יש סיסמה. יש להקליד אותה כדי למחוק.',
+  PasswordIncorrect: 'הסיסמה שגויה.',
   InvalidToken: 'קישור האיפוס אינו תקין או שפג תוקפו. אפשר לבקש קישור חדש.',
   HouseholdNameInvalid: 'יש להזין שם לבית (עד 100 תווים).',
 }

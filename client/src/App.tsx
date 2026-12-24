@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './api/apiClient'
 import { getMe } from './api/authApi'
 import RequireAuth from './components/RequireAuth'
+import DeleteAccountPage from './pages/DeleteAccountPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -70,6 +71,7 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
+      <Route path="/delete-account" element={<RequireAuth><DeleteAccountPage /></RequireAuth>} />
       <Route path="*" element={<Placeholder title="הדף לא נמצא" />} />
     </Routes>
   )

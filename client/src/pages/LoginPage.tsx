@@ -50,6 +50,10 @@ export default function LoginPage() {
     <main className="auth-page">
       <h1>כניסה</h1>
 
+      {searchParams.get('accountDeleted') === '1' && (
+        <p className="notice" role="status">החשבון והנתונים שלו נמחקו.</p>
+      )}
+
       {googleFailed && (
         <p className="error" role="alert">
           הכניסה עם Google לא הושלמה. אפשר לנסות שוב, או להיכנס עם מייל וסיסמה.

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { downloadExport } from '../api/accountApi'
 import { ApiError } from '../api/apiClient'
 import { logout } from '../api/authApi'
 import { messageFor } from '../api/errorMessages'
@@ -45,6 +46,8 @@ export default function SettingsPage() {
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
 
   function fill(settings: HouseholdSettings) {
     setName(settings.name)
@@ -99,6 +102,22 @@ export default function SettingsPage() {
       handleFailure(failure)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function handleExport() {
+    setExportError(null)
+    setExporting(true)
+    try {
+      await downloadExport()
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) {
+        dispatch(signedOut())
+        return
+      }
+      setExportError(messageFor(failure))
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -159,6 +178,21 @@ export default function SettingsPage() {
 
           <button type="submit" disabled={busy}>{busy ? 'שומרת…' : 'שמירה'}</button>
         </form>
+      )}
+
+      {loaded && (
+        <section className="account-section">
+          <h2>החשבון שלי</h2>
+          <p>אפשר להוריד קובץ עם כל המידע ששמור עלייך ועל הבית.</p>
+          <button type="button" onClick={handleExport} disabled={exporting}>
+            {exporting ? 'מכינה…' : 'הורדת הנתונים שלי'}
+          </button>
+          {exportError && <p className="error" role="alert">{exportError}</p>}
+
+          <p>
+            <Link to="/delete-account">מחיקת החשבון</Link>
+          </p>
+        </section>
       )}
     </main>
   )

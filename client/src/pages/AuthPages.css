@@ -63,3 +63,16 @@
   color: #fff;
   text-decoration: none;
 }
+
+.auth-page .danger-button {
+  background: #b42318;
+  color: #fff;
+  border: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.auth-page .danger-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
